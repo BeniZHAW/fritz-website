@@ -1,5 +1,12 @@
 ---
-import { Picture } from 'astro:assets';
+/**
+ * Desktop: Dose mit Zutaten, Text links daneben.
+ * Handy: zuerst nur die Dose (ca. 1 Sekunde), dann faehrt sie nach oben weg und der Text kommt von unten.
+ * Reine CSS-Animation, damit nichts aufblitzt. Ohne JavaScript oder mit "Bewegung reduzieren"
+ * stehen Dose und Text ruhig untereinander.
+ */
+import { Image, Picture } from 'astro:assets';
+import doseImage from '../../assets/images/produkt-dose.jpg';
 import heroImage from '../../assets/images/hero-dose-zutaten.jpg';
 ---
 
@@ -17,9 +24,12 @@ import heroImage from '../../assets/images/hero-dose-zutaten.jpg';
   </div>
   <div class="hero__shade" aria-hidden="true"></div>
 
+  <div class="hero__can">
+    <Image src={doseImage} alt="FRITZ Paprika-Dose" widths={[320, 480, 800]} sizes="70vw" loading="eager" fetchpriority="high" />
+  </div>
+
   <div class="hero__content container" data-hero-content>
-    <span class="eyebrow">Das Paprika-Gewürz aus Muri</span>
-    <h1 id="hero-title" class="hero__title">Machs besser.</h1>
+    <h1 id="hero-title" class="hero__title">Zeit für <br />was Neues</h1>
     <p class="hero__lead">
       Das Gewürz für Pommes und alles, was danach kommt. Natürlich, von Hand gemacht in Muri, in der Dose fürs
       Leben.
@@ -27,7 +37,7 @@ import heroImage from '../../assets/images/hero-dose-zutaten.jpg';
     <div class="hero__actions">
       <a href="#bestellen" class="btn btn--primary">Jetzt bestellen</a>
       <button type="button" class="btn btn--ghost" data-add-to-cart="nachfueller" data-then="checkout">
-        Nachfüllen für CHF 8.–
+        Nachfüllen
       </button>
     </div>
   </div>
@@ -70,6 +80,10 @@ import heroImage from '../../assets/images/hero-dose-zutaten.jpg';
       linear-gradient(to right, rgb(11 11 11 / 0.6), transparent 55%);
   }
 
+  .hero__can {
+    display: none;
+  }
+
   .hero__content {
     display: grid;
     gap: var(--space-5);
@@ -83,7 +97,7 @@ import heroImage from '../../assets/images/hero-dose-zutaten.jpg';
   }
 
   .hero__lead {
-    max-width: 30em;
+    max-width: 26em;
     font-size: var(--text-lg);
     color: var(--color-text);
   }
@@ -149,33 +163,68 @@ import heroImage from '../../assets/images/hero-dose-zutaten.jpg';
 
   @media (max-width: 860px) {
     .hero {
-      align-items: end;
+      align-content: center;
+      align-items: center;
+      gap: var(--space-5);
+      padding-block: calc(var(--header-h) + var(--space-4)) var(--space-7);
     }
 
-    /* Handy: Bild oben, ganze Dose sichtbar, Text darunter */
-    .hero__media {
-      bottom: auto;
-      height: 56svh;
-    }
-
-    .hero__media::after {
-      content: '';
-      position: absolute;
-      inset: auto 0 0;
-      height: 40%;
-      background: linear-gradient(to top, var(--color-bg), transparent);
-    }
-
-    .hero__media :global(img) {
-      object-position: 50% 30%;
-    }
-
-    .hero__shade {
-      display: none;
-    }
-
+    .hero__media,
+    .hero__shade,
     .hero__scroll {
       display: none;
+    }
+
+    .hero__can {
+      display: grid;
+      place-items: center;
+      background: var(--color-bg);
+    }
+
+    .hero__can :global(img) {
+      width: auto;
+      height: 32svh;
+      mix-blend-mode: lighten; /* schwarzer Fotogrund geht im Hintergrund auf */
+    }
+  }
+
+  @media (max-width: 860px) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .hero__can {
+      position: absolute;
+      inset: var(--header-h) 0 0;
+      pointer-events: none;
+      animation: can-leave 700ms cubic-bezier(0.6, 0, 0.8, 0.2) 1s both;
+    }
+
+    .hero__can :global(img) {
+      height: auto;
+      width: min(72vw, 46svh);
+    }
+
+    .hero__content > * {
+      animation: text-rise 900ms var(--ease-out) 1.55s both;
+    }
+
+    .hero__content > :nth-child(2) {
+      animation-delay: 1.67s;
+    }
+
+    .hero__content > :nth-child(3) {
+      animation-delay: 1.79s;
+    }
+  }
+
+  @keyframes can-leave {
+    to {
+      transform: translateY(-110%);
+      visibility: hidden;
+    }
+  }
+
+  @keyframes text-rise {
+    from {
+      transform: translateY(45svh);
+      opacity: 0;
     }
   }
 

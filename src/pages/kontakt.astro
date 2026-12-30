@@ -1,0 +1,58 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import karteImg from '../assets/images/produktion-karte.jpg';
+import { SITE, withBase } from '../config/site';
+---
+
+<BaseLayout title="Kontakt" description="So erreichst du FRITZ in Muri AG: Fragen zu Bestellung, Nachfüller oder Verkauf.">
+  <PageHero
+    eyebrow="Kontakt"
+    title="Sag hoi."
+    lead="Frage, Lob oder Rezeptidee? Schreib uns, wir lesen alles selber."
+    photo={{ src: karteImg, alt: 'Eine Karte wird von Hand geschrieben, davor liegen FRITZ-Kleber' }}
+  />
+
+  <section class="container contact" aria-label="Kontaktangaben">
+    <div class="contact__card">
+      <h2 class="contact__title">Schreib uns</h2>
+      <p>Am einfachsten per E-Mail. Geht es um eine Bestellung, nenn uns bitte deinen Namen.</p>
+      <a href={`mailto:${SITE.email}`} class="btn btn--primary">{SITE.email}</a>
+    </div>
+    <div class="contact__card">
+      <h2 class="contact__title">Hier sind wir daheim</h2>
+      <p>FRITZ Gewürze<br />{SITE.location}</p>
+    </div>
+    <div class="contact__card">
+      <h2 class="contact__title">Kurz nachgeschaut?</h2>
+      <p>Versand, Bezahlen, Nachfüllen: Vieles steht schon in unseren Q&A.</p>
+      <a href={withBase('/fragen')} class="link-arrow">Zu den Q&A</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .contact {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: var(--space-5);
+    padding-block: var(--section-y);
+  }
+
+  .contact__card {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--space-4);
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+  }
+
+  .contact__title {
+    font-size: var(--text-xl);
+    color: var(--color-yellow);
+  }
+</style>

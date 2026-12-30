@@ -1,19 +1,37 @@
 ---
+import { Image } from 'astro:assets';
+
 interface Props {
   eyebrow: string;
   title: string;
   lead?: string;
+  /** Quadratisches Foto: Desktop rechts, Handy unter dem Text. */
+  photo?: { src: ImageMetadata; alt: string };
 }
 
-const { eyebrow, title, lead } = Astro.props;
+const { eyebrow, title, lead, photo } = Astro.props;
 ---
 
 <header class="page-hero">
-  <div class="container page-hero__inner">
-    <span class="eyebrow">{eyebrow}</span>
-    <h1 class="page-hero__title">{title}</h1>
-    {lead && <p class="lead">{lead}</p>}
-    <slot />
+  <div class:list={['container', { 'page-hero__split': photo }]}>
+    <div class="page-hero__inner">
+      <span class="eyebrow">{eyebrow}</span>
+      <h1 class="page-hero__title">{title}</h1>
+      {lead && <p class="lead">{lead}</p>}
+      <slot />
+    </div>
+    {
+      photo && (
+        <Image
+          src={photo.src}
+          alt={photo.alt}
+          widths={[480, 800, 1200]}
+          sizes="(max-width: 860px) 100vw, 560px"
+          loading="eager"
+          class="page-hero__photo"
+        />
+      )
+    }
   </div>
 </header>
 
@@ -32,8 +50,37 @@ const { eyebrow, title, lead } = Astro.props;
     justify-items: start;
   }
 
+  .page-hero__split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-7);
+  }
+
+  .page-hero :global(.page-hero__photo) {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+
+  @media (max-width: 860px) {
+    .page-hero__split {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-6);
+    }
+  }
+
   .page-hero__title {
     font-size: var(--text-3xl);
     color: var(--color-yellow);
+  }
+
+  /* neben dem Foto weniger Platz: lange Woerter duerfen nicht ueberlaufen */
+  @media (min-width: 861px) {
+    .page-hero__split .page-hero__title {
+      font-size: calc(var(--text-2xl) * 1.3);
+    }
   }
 </style>

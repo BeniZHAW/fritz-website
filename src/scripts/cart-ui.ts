@@ -17,6 +17,9 @@ function renderCount(): void {
     el.textContent = String(count);
     el.hidden = count === 0;
   });
+  document.querySelectorAll('[data-order-link]').forEach((el) => {
+    el.setAttribute('aria-label', count === 0 ? 'Warenkorb' : `Warenkorb, ${count} Artikel`);
+  });
 }
 
 let toastTimer: number | undefined;

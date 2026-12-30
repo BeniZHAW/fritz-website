@@ -46,14 +46,18 @@ src/
   components/home/      Abschnitte der Startseite
   scripts/cart.ts       Warenkorb (localStorage + Events)
   scripts/order-api.ts  Übergabe der Bestellung ans ERP
+  scripts/address.ts    PLZ/Ort und Strassenvorschläge im Formular (suggest.ts = Vorschlagsliste)
+  scripts/newsletter-api.ts  Newsletter-Anmeldung
+  data/plz.json         amtliches Ortschaftenverzeichnis (swisstopo, Stand Oktober 2026)
   scripts/home-animations.ts  Scroll-Animationen
-  pages/                Startseite, Unsere Geschichte, Rezepte, Verkaufsstellen, Impressum
-scripts/prepare-images.ps1  erzeugt Arbeitsbilder aus den Originalen
+  scripts/can-spinner.ts  Dose drehen (Etikette auf dem Foto)
+  pages/                Startseite, Unsere Geschichte, Rezepte, Verkaufsstellen, Kontakt, Q&A, Impressum
+scripts/prepare-images.ps1  erzeugt Arbeitsbilder aus den Originalen (ruft prepare-images.mjs auf)
 ```
 
 ## Bilder
 
-Originale (bis 50 MB) liegen in `assets-src/` und sind **nicht** im Repo.
+Originale (bis 50 MB) liegen in `assets-src/`, die Fotos vom Shooting in `original_pictures/`. Beide sind **nicht** im Repo.
 `npm run images` schneidet daraus die Arbeitsbilder in `src/assets/images/` zu.
 Bilder mit dem Hinweis "Platzhalter" werden durch das Shooting ersetzt (Liste im Konzept).
 

@@ -1,0 +1,145 @@
+---
+/**
+ * Fotogalerie. Wischen auf dem Handy, Pfeile auf dem Desktop.
+ * Ohne JavaScript bleibt die Galerie normal scrollbar, nur die Pfeile fehlen.
+ */
+import { Image } from 'astro:assets';
+
+interface Props {
+  photos: { src: ImageMetadata; alt: string; title?: string }[];
+  label: string;
+  /** Kennzeichnung, solange die Fotos ersetzt werden sollen. */
+  placeholder?: string;
+  /** Mehrere Fotos nebeneinander (ganze Breite) statt eines grossen. */
+  wide?: boolean;
+}
+
+const { photos, label, placeholder, wide = false } = Astro.props;
+---
+
+<div class:list={['gallery', { 'gallery--wide': wide }]} data-gallery role="group" aria-label={label}>
+  {placeholder && <span class="placeholder-badge">{placeholder}</span>}
+  <ul class="gallery__track" data-gallery-track tabindex="0" aria-label={`${label}, seitlich scrollbar`}>
+    {
+      photos.map((photo) => (
+        <li class="gallery__item">
+          <figure>
+            <Image src={photo.src} alt={photo.alt} widths={[480, 800, 1200]} sizes="(max-width: 860px) 80vw, 480px" />
+            {photo.title && <figcaption>{photo.title}</figcaption>}
+          </figure>
+        </li>
+      ))
+    }
+  </ul>
+  <div class="gallery__nav" data-gallery-nav hidden>
+    <button type="button" data-gallery-step="-1" aria-label="Vorheriges Foto">←</button>
+    <button type="button" data-gallery-step="1" aria-label="Nächstes Foto">→</button>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((gallery) => {
+    const track = gallery.querySelector<HTMLElement>('[data-gallery-track]');
+    const nav = gallery.querySelector<HTMLElement>('[data-gallery-nav]');
+    const buttons = gallery.querySelectorAll<HTMLButtonElement>('[data-gallery-step]');
+    if (!track || !nav) return;
+
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => {
+      const max = track.scrollWidth - track.clientWidth - 4;
+      buttons.forEach((b) => (b.disabled = b.dataset.galleryStep === '-1' ? track.scrollLeft < 4 : track.scrollLeft > max));
+    };
+
+    buttons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const [first, second] = track.children as unknown as HTMLElement[];
+        const step = second.offsetLeft - first.offsetLeft;
+        track.scrollBy({ left: step * Number(button.dataset.galleryStep), behavior: calm.matches ? 'auto' : 'smooth' });
+      });
+    });
+
+    track.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    nav.hidden = false;
+    update();
+  });
+</script>
+
+<style>
+  .gallery {
+    position: relative;
+    min-width: 0;
+  }
+
+  .gallery__track {
+    display: flex;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    list-style: none;
+    border-radius: var(--radius-lg);
+  }
+
+  .gallery__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gallery__item {
+    flex: 0 0 82%;
+    scroll-snap-align: start;
+  }
+
+  .gallery--wide .gallery__item {
+    flex-basis: min(76%, 340px);
+  }
+
+  .gallery__item figure {
+    margin: 0;
+  }
+
+  .gallery__item figcaption {
+    padding-top: var(--space-3);
+    font-weight: 700;
+  }
+
+  .gallery__item :global(img) {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: var(--radius-lg);
+  }
+
+  .gallery__nav {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+  }
+
+  .gallery__nav button {
+    width: 48px;
+    height: 48px;
+    border: 2px solid var(--color-border);
+    border-radius: 50%;
+    background: var(--color-surface);
+    font-size: var(--text-lg);
+    cursor: pointer;
+    transition:
+      border-color var(--duration),
+      opacity var(--duration);
+  }
+
+  .gallery__nav button:hover:not(:disabled) {
+    border-color: var(--color-yellow);
+    color: var(--color-yellow);
+  }
+
+  .gallery__nav button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+</style>

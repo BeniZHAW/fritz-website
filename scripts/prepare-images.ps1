@@ -35,31 +35,13 @@ Save-Crop 'Ohni-Zwifel_fritz.jpg' 'zutat-basilikum' 0 1588 724 508
 Save-Crop 'Ohni-Zwifel_fritz.jpg' 'zutat-kartoffeln' 114 1956 636 457
 Save-Crop 'Ohni-Zwifel_fritz.jpg' 'zutat-peperoni-knoblauch' 1181 1689 635 699
 Save-Crop 'Ohni-Zwifel_fritz.jpg' 'zutat-dose' 743 1530 445 858
-# Produkte auf Schwarz (bis freigestellte PNGs vom Shooting da sind)
-Save-Crop 'Produktepreise_Versand.jpg' 'produkt-nachfueller' 272 363 572 827
-Save-Crop 'Produktepreise_Versand.jpg' 'produkt-dose' 1218 538 365 720
 # Person mit Dose (Spruch weggeschnitten) fuer "Unsere Geschichte"
 Save-Crop 'Hero_Startbild_Fritz.jpg' 'team-person-dose' 1400 1050 2350 2950 1600
 
-# Gelben Pfeil-Rest am linken Rand des Nachfuellers entfernen (Kraftpapier-Farbe bzw. Schwarz)
-$bagPath = Join-Path $out 'produkt-nachfueller.jpg'
-$bag = New-Object System.Drawing.Bitmap ([System.Drawing.Image]::FromFile($bagPath))
-for ($y = 270; $y -lt 460; $y++) {
-  $kraft = $bag.GetPixel(170, $y)
-  for ($x = 0; $x -lt 160; $x++) {
-    $p = $bag.GetPixel($x, $y)
-    $edge = [int](($y - 75) * 130 / 725) + 4
-    if ($x -lt $edge) { $bag.SetPixel($x, $y, [System.Drawing.Color]::Black); continue }
-    if ($p.R -gt 150 -and $p.G -gt 120 -and ($p.G - $p.B) -gt 70) {
-      $bag.SetPixel($x, $y, $kraft)
-    }
-  }
-}
-$bag.Save("$bagPath.tmp", $jpeg, $params); $bag.Dispose()
-Move-Item -Force "$bagPath.tmp" $bagPath
-'produkt-nachfueller.jpg  Pfeil entfernt'
 # Stimmungsbilder Dosen + Nachfueller
 Save-Crop '_DSC6483.JPG' 'stimmung-dosen-nachfueller' 0 0 0 0
 Save-Crop '_DSC6485.JPG' 'stimmung-dosen-nachfueller-hoch' 1500 0 3000 4000 1600
 Copy-Item -Force (Join-Path $src 'Logo_FRITZ_kreis.png') (Join-Path $out 'logo-fritz.png')
 Copy-Item -Force (Join-Path $out 'hero-dose-zutaten.jpg') (Join-Path $root 'public/og-image.jpg')
+# Produktbilder (gerade gestellt) und Galerie
+node (Join-Path $root 'scripts/prepare-images.mjs')

@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import logo from '../assets/images/logo-fritz.png';
-import { LEGAL_NAV, NAV, SITE } from '../config/site';
+import { LEGAL_NAV, NAV, SERVICE_NAV, SITE } from '../config/site';
 
 const year = new Date().getFullYear();
 ---
@@ -26,6 +26,7 @@ const year = new Date().getFullYear();
       <ul>
         <li><a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
         <li>{SITE.location}</li>
+        {SERVICE_NAV.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
       </ul>
     </div>
 

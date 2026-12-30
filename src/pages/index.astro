@@ -4,27 +4,43 @@ import Hero from '../components/home/Hero.astro';
 import TrustBar from '../components/home/TrustBar.astro';
 import ArgumentSection from '../components/home/ArgumentSection.astro';
 import IngredientsVisual from '../components/home/IngredientsVisual.astro';
-import RefillAnimation from '../components/home/RefillAnimation.astro';
-import MuriVisual from '../components/home/MuriVisual.astro';
-import DishesVisual from '../components/home/DishesVisual.astro';
+import CanSpinner from '../components/home/CanSpinner.astro';
+import TeamVisual from '../components/home/TeamVisual.astro';
+import Gallery from '../components/home/Gallery.astro';
 import ProgressDots from '../components/home/ProgressDots.astro';
 import ProductCards from '../components/home/ProductCards.astro';
 import OrderForm from '../components/home/OrderForm.astro';
+import bratkartoffeln from '../assets/images/galerie-bratkartoffeln.jpg';
+import feuer from '../assets/images/galerie-feuer.jpg';
+import pasta from '../assets/images/galerie-pasta.jpg';
+import pfanne from '../assets/images/galerie-pfanne.jpg';
+import poulet from '../assets/images/galerie-poulet.jpg';
+import spiess from '../assets/images/galerie-spiess.jpg';
 import { PRODUCTS } from '../config/shop';
 import { SITE, withBase } from '../config/site';
 
 const argumentNav = [
   { id: 'zutaten', label: 'Natürlich' },
   { id: 'dose', label: 'Eine Dose' },
-  { id: 'muri', label: 'Aus Muri' },
+  { id: 'muri', label: 'Regional' },
   { id: 'vielseitig', label: 'Vielseitig' },
+];
+
+/** Fotos der bisherigen Webseite, bis neue Gerichte fotografiert sind. */
+const dishes = [
+  { src: poulet, alt: 'Teller mit Poulet, Rüebli und Broccoli, daneben die FRITZ-Dose' },
+  { src: pasta, alt: 'Teller Pasta mit Tomatensauce, daneben die FRITZ-Dose' },
+  { src: pfanne, alt: 'Angebratenes Fleisch in der Pfanne auf einem Holztisch im Freien' },
+  { src: bratkartoffeln, alt: 'FRITZ wird über Bratkartoffeln in der Pfanne gestreut' },
+  { src: spiess, alt: 'Spiessli und Ofengemüse auf dem Stubentisch' },
+  { src: feuer, alt: 'FRITZ-Dose an der Feuerstelle im Wald' },
 ];
 
 const productJsonLd = PRODUCTS.map((p) => ({
   '@context': 'https://schema.org',
   '@type': 'Product',
   name: p.name,
-  description: p.variant,
+  description: p.description,
   brand: { '@type': 'Brand', name: 'FRITZ' },
   offers: {
     '@type': 'Offer',
@@ -44,51 +60,75 @@ const productJsonLd = PRODUCTS.map((p) => ({
   <ProgressDots items={argumentNav} />
 
   <div id="gruende">
-    <ArgumentSection id="zutaten" index={1} eyebrow="Natürlich" title="Zum Lesen. Nicht zum Googeln." mediaSide="left">
+    <ArgumentSection
+      id="zutaten"
+      index={1}
+      eyebrow="Natürlich"
+      title={['Zutaten zum Lesen.', 'Nicht zum Googeln.']}
+      mediaSide="left"
+    >
       <IngredientsVisual slot="media" />
-      <p><strong>Nur natürliche Zutaten. Keine künstlichen Zusatzstoffe.</strong></p>
-      <p>Du verstehst jede Zutat auf der Dose, ohne dein Handy zu zücken.</p>
+      <p>
+        Nur natürliche Zutaten. Keine künstlichen Zusatzstoffe. Du verstehst jede Zutat auf der Dose, ohne dein Handy
+        zu zücken.
+      </p>
     </ArgumentSection>
 
     <ArgumentSection
       id="dose"
       index={2}
       eyebrow="Nachhaltig"
-      title="Eine Dose. Dein Leben lang."
+      title={['Eine Dose.', 'Dein Leben lang.']}
       mediaSide="right"
       tone="alt"
       pinned
     >
-      <RefillAnimation slot="media" />
-      <div class="refill-intro" data-refill-intro>
-        <p>
-          Unsere hochwertige Alu-Dose kaufst du <strong>ein einziges Mal</strong>. Danach füllst du sie mit der
-          Nachfüllpackung wieder auf.
-        </p>
-        <p>Weniger Abfall, weniger Kosten, gleich viel FRITZ.</p>
-      </div>
+      <CanSpinner slot="media" />
+      <p data-refill-intro class="refill-intro">
+        Unsere hochwertige Alu-Dose kaufst du ein einziges Mal. Danach füllst du sie mit der Nachfüllpackung wieder
+        auf. Weniger Abfall, weniger Kosten, gleich viel FRITZ.
+      </p>
       <div class="refill-cta" data-refill-cta>
-        <p class="refill-cta__price">Nachfüllen für <strong>CHF 8.–</strong>, immer versandfrei.</p>
-        <button type="button" class="btn btn--primary" data-add-to-cart="nachfueller">Nachfüller in den Warenkorb</button>
+        <button type="button" class="btn btn--primary" data-add-to-cart="nachfueller" data-then="checkout">
+          Jetzt nachfüllen
+        </button>
       </div>
     </ArgumentSection>
 
-    <ArgumentSection id="muri" index={3} eyebrow="Regional" title="Gmacht in Muri." mediaSide="left">
-      <MuriVisual slot="media" />
+    <ArgumentSection id="muri" index={3} eyebrow="Regional" title={['3 Freiämter würzen die Schweiz']} mediaSide="left">
+      <TeamVisual slot="media" />
       <p>
-        FRITZ wird in <strong>Muri AG</strong> gemischt und abgefüllt. Mit viel Handarbeit, in kleinen Mengen,
-        damit jede Dose so schmeckt, wie sie soll.
+        Wir sind Noah, Cyrill und Beni, Jugendfreunde aus dem Freiamt. Das Rezept stammt von Noahs Vater und stand
+        jahrelang namenlos auf dem Familientisch. Heute mischen und füllen wir FRITZ in Muri ab: von Hand und in
+        kleinen Mengen, damit jede Dose so schmeckt, wie wir sie selber auf dem Tisch haben wollen.
       </p>
       <p><a href={withBase('/unsere-geschichte')} class="link-arrow">Unsere Geschichte</a></p>
     </ArgumentSection>
 
-    <ArgumentSection id="vielseitig" index={4} eyebrow="Vielseitig" title="Nicht nur für Pommes." mediaSide="right" tone="alt">
-      <DishesVisual slot="media" />
+    <ArgumentSection
+      id="vielseitig"
+      index={4}
+      eyebrow="Vielseitig"
+      title={['Würz dir die Welt.', 'Wie sie dir gefällt.']}
+      mediaSide="right"
+      tone="alt"
+    >
+      <Gallery slot="media" photos={dishes} label="Gerichte mit FRITZ" placeholder="Platzhalter · Shooting" />
       <p>
-        FRITZ ist als Pommes-Gewürz gestartet. Heute landet es auf <strong>Poulet, Kartoffeln, Raclette und Rührei</strong>.
+        FRITZ ist als Pommes-Gewürz gestartet. Heute landet es auf Poulet, Kartoffeln, Raclette und Rührei. Ein Gewürz,
+        das immer passt. Perfekt, wenn du gerade erst mit Kochen anfängst.
       </p>
-      <p>Ein Gewürz, das immer passt. Perfekt, wenn du gerade erst mit Kochen anfängst.</p>
       <p><a href={withBase('/rezepte')} class="link-arrow">Zu den Rezepten</a></p>
+      <p>
+        <a href={SITE.instagram} class="btn btn--ghost" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+            <circle cx="12" cy="12" r="4"></circle>
+            <circle cx="17" cy="7" r="0.6" fill="currentColor"></circle>
+          </svg>
+          Mehr auf Instagram
+        </a>
+      </p>
     </ArgumentSection>
   </div>
 
@@ -101,33 +141,10 @@ const productJsonLd = PRODUCTS.map((p) => ({
 </script>
 
 <style>
-  .refill-cta {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-4);
-    padding: var(--space-5);
-    border-radius: var(--radius-md);
-    background: rgb(255 214 0 / 0.08);
-    border: 1px solid rgb(255 214 0 / 0.35);
-  }
-
   /* Mit Animation erscheint das Angebot an der Stelle des Intro-Texts (passt so aufs Handy) */
   :global(.is-animated) .refill-intro,
   :global(.is-animated) .refill-cta {
     grid-area: 1 / 1;
     align-self: start;
-  }
-
-  .refill-intro {
-    display: grid;
-    gap: var(--space-4);
-  }
-
-  .refill-cta__price {
-    color: var(--color-text);
-  }
-
-  .refill-cta__price strong {
-    color: var(--color-yellow);
   }
 </style>
