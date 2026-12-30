@@ -2,21 +2,26 @@
 import { Image } from 'astro:assets';
 import doseImg from '../../assets/images/produkt-dose.jpg';
 import nachfuellerImg from '../../assets/images/produkt-nachfueller.jpg';
-import moodImg from '../../assets/images/stimmung-dosen-nachfueller.jpg';
+import moodImg from '../../assets/images/produktion-abfuellen.jpg';
 import { PRODUCTS, formatPriceShort, type ProductId } from '../../config/shop';
 
-const images: Record<ProductId, { src: ImageMetadata; alt: string; tag: string }> = {
+const images: Record<ProductId, { src: ImageMetadata; alt: string; tag: string; placeholder?: string }> = {
   dose: { src: doseImg, alt: 'FRITZ Paprika in der Alu-Dose', tag: 'Für den Start' },
-  nachfueller: { src: nachfuellerImg, alt: 'FRITZ Paprika Nachfüllpackung aus Kraftpapier', tag: 'Für immer' },
+  nachfueller: { src: nachfuellerImg, alt: 'FRITZ Paprika Nachfüllpackung aus Kraftpapier', tag: 'Für immer', placeholder: 'Foto folgt' },
 };
 ---
 
 <section id="produkte" class="products" aria-labelledby="produkte-title">
   <div class="products__banner">
-    <Image src={moodImg} alt="" widths={[800, 1600, 2400]} sizes="100vw" class="products__banner-img" />
+    <Image
+      src={moodImg}
+      alt="FRITZ-Dosen werden mit einem Trichter von Hand abgefüllt"
+      widths={[800, 1600, 2400]}
+      sizes="100vw"
+      class="products__banner-img"
+    />
     <div class="container products__banner-text" data-reveal-from="bottom">
-      <span class="eyebrow">Zwei Produkte. Mehr braucht es nicht.</span>
-      <h2 id="produkte-title" class="products__title">Einmal Dose.<br />Für immer nachfüllen.</h2>
+      <h2 id="produkte-title" class="products__title">Worauf wartest du?</h2>
     </div>
   </div>
 
@@ -28,15 +33,13 @@ const images: Record<ProductId, { src: ImageMetadata; alt: string; tag: string }
           <article class="product" data-reveal-from="bottom">
             <div class="product__media">
               <span class="product__tag">{image.tag}</span>
+              {image.placeholder && <span class="placeholder-badge product__placeholder">{image.placeholder}</span>}
               <Image src={image.src} alt={image.alt} widths={[300, 600]} sizes="(max-width: 860px) 45vw, 260px" />
             </div>
             <div class="product__body">
               <h3 class="product__name">{product.name}</h3>
-              <p class="product__variant">{product.variant}</p>
-              <p class="product__price">
-                <span class="sr-only">Preis: CHF</span>
-                <span aria-hidden="true">CHF</span> {formatPriceShort(product.price)}
-              </p>
+              <p class="product__weight">{product.weight}</p>
+              <p class="product__price">CHF {formatPriceShort(product.price)}</p>
               <p class="product__shipping">{product.shippingNote}</p>
               <button type="button" class="btn btn--primary" data-add-to-cart={product.id}>
                 In den Warenkorb
@@ -57,32 +60,28 @@ const images: Record<ProductId, { src: ImageMetadata; alt: string; tag: string }
 
   .products__banner {
     position: relative;
-    display: grid;
-    align-items: end;
-    min-height: min(70vh, 640px);
-    padding-block: var(--space-9) var(--space-8);
-    overflow: hidden;
-    isolation: isolate;
+    padding-bottom: var(--space-7);
   }
 
   .products__banner :global(.products__banner-img) {
-    position: absolute;
-    inset: 0;
-    z-index: -2;
     width: 100%;
-    height: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 90vh;
     object-fit: cover;
+    object-position: 50% 38%;
   }
 
   .products__banner::after {
     content: '';
     position: absolute;
     inset: 0;
-    z-index: -1;
-    background: linear-gradient(to top, var(--color-bg) 0%, rgb(11 11 11 / 0.2) 60%, rgb(11 11 11 / 0.4));
+    background: linear-gradient(to top, var(--color-bg) var(--space-8), transparent 45%);
   }
 
   .products__banner-text {
+    position: relative;
+    z-index: 1;
+    margin-top: calc(-1 * var(--space-7));
     display: grid;
     gap: var(--space-4);
   }
@@ -96,12 +95,12 @@ const images: Record<ProductId, { src: ImageMetadata; alt: string; tag: string }
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-6);
-    max-width: 960px;
+    max-width: 1040px;
   }
 
   .product {
     display: grid;
-    grid-template-columns: 150px 1fr;
+    grid-template-columns: 150px minmax(0, 1fr);
     gap: var(--space-5);
     padding: var(--space-5);
     border-radius: var(--radius-lg);
@@ -134,33 +133,43 @@ const images: Record<ProductId, { src: ImageMetadata; alt: string; tag: string }
     font-weight: 700;
   }
 
+  .product__placeholder {
+    top: auto;
+    bottom: var(--space-2);
+    left: var(--space-2);
+  }
+
   .product__body {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: center;
     justify-items: start;
     gap: var(--space-2);
   }
 
   .product__name {
+    max-width: 100%;
     font-size: var(--text-xl);
+    overflow-wrap: break-word;
+    hyphens: auto;
   }
 
-  .product__variant,
+  .product__weight {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
   .product__shipping {
     font-size: var(--text-sm);
     color: var(--color-text-muted);
   }
 
   .product__price {
+    margin-top: var(--space-2);
     font-family: var(--font-display);
     font-size: var(--text-2xl);
     color: var(--color-yellow);
     line-height: 1;
-  }
-
-  .product__price span {
-    font-size: 0.45em;
-    vertical-align: super;
   }
 
   .product .btn {
@@ -168,21 +177,38 @@ const images: Record<ProductId, { src: ImageMetadata; alt: string; tag: string }
     white-space: nowrap;
   }
 
+  /* Handy: ganzes Hochformat, der Titel steht im schwarzen unteren Teil des Fotos */
+  @media (max-width: 860px) {
+    .products__banner :global(.products__banner-img) {
+      aspect-ratio: 4 / 5;
+      max-height: none;
+    }
+
+    .products__banner-text {
+      margin-top: calc(-1 * var(--space-8));
+    }
+  }
+
   @media (max-width: 960px) {
     .products__grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
   @media (max-width: 520px) {
     .product {
-      grid-template-columns: 120px 1fr;
+      grid-template-columns: 120px minmax(0, 1fr);
       gap: var(--space-4);
       padding: var(--space-4);
     }
 
     .product__media :global(img) {
       max-height: 170px;
+    }
+
+    .product .btn {
+      padding-inline: var(--space-4);
+      white-space: normal;
     }
   }
 </style>

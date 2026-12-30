@@ -2,8 +2,25 @@
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
-import teamImg from '../assets/images/team-person-dose.jpg';
+import Gallery from '../components/home/Gallery.astro';
+import kuecheImg from '../assets/images/produktion-kueche.jpg';
+import probierenImg from '../assets/images/produktion-probieren.jpg';
+import paprika from '../assets/images/making-of-1-paprika.jpg';
+import mischen from '../assets/images/making-of-2-mischen.jpg';
+import kraeuter from '../assets/images/making-of-3-kraeuter.jpg';
+import probieren from '../assets/images/making-of-4-probieren.jpg';
+import abfuellen from '../assets/images/making-of-5-abfuellen.jpg';
+import einpacken from '../assets/images/making-of-6-einpacken.jpg';
 import { SITE } from '../config/site';
+
+const makingOf = [
+  { src: paprika, alt: 'Paprikapulver wird in eine Schüssel geleert', title: 'Paprika in die Schüssel' },
+  { src: mischen, alt: 'Die Gewürze kommen in die Rührschüssel der Küchenmaschine', title: 'Alles zusammen' },
+  { src: kraeuter, alt: 'Getrocknete Kräuter werden dazugegeben', title: 'Kräuter dazu' },
+  { src: probieren, alt: 'Ein Löffel FRITZ wird probiert', title: 'Probieren' },
+  { src: abfuellen, alt: 'FRITZ wird mit dem Löffel in eine Dose gefüllt', title: 'Von Hand abfüllen' },
+  { src: einpacken, alt: 'Ein Paket wird mit einem FRITZ-Kleber verschlossen', title: 'Einpacken' },
+];
 
 const chapters = [
   {
@@ -37,6 +54,7 @@ const chapters = [
     eyebrow="Unsere Geschichte"
     title="Vom Familienrezept zu FRITZ."
     lead="Angefangen hat alles mit einem Vater, der kein gutes Pommes-Gewürz mehr fand."
+    photo={{ src: kuecheImg, alt: 'Zwei der drei FRITZ-Gründer in der Küche, vor ihnen Dosen, Schüssel und Nachfüllpackung' }}
   />
 
   <section class="story container" aria-label="Die Geschichte in vier Kapiteln">
@@ -56,9 +74,15 @@ const chapters = [
     </ol>
 
     <figure class="story__photo">
-      <span class="placeholder-badge">Platzhalter · Teamfotos folgen</span>
-      <Image src={teamImg} alt="FRITZ-Dose, in die Kamera gehalten" widths={[400, 800, 1200]} sizes="(max-width: 860px) 100vw, 40vw" />
+      <Image src={probierenImg} alt="Kritisches Probieren in der Küche, neben der Küchenmaschine stehen zwei FRITZ-Dosen" widths={[400, 800, 1200]} sizes="(max-width: 860px) 100vw, 40vw" />
     </figure>
+  </section>
+
+  <section class="making" aria-labelledby="making-title">
+    <div class="container making__inner">
+      <h2 id="making-title" class="team__title">Von der Schüssel in die Dose</h2>
+      <Gallery photos={makingOf} label="So entsteht FRITZ" wide />
+    </div>
   </section>
 
   <section class="team">
@@ -69,7 +93,7 @@ const chapters = [
         <li><span class="team__avatar" aria-hidden="true">C</span><strong>Cyrill</strong></li>
         <li><span class="team__avatar" aria-hidden="true">B</span><strong>Beni</strong></li>
       </ul>
-      <p class="team__note">Porträts und Rollen folgen nach dem Shooting.</p>
+      <p class="team__note">Porträts folgen.</p>
       <a href={SITE.orderAnchor} class="btn btn--primary">FRITZ probieren</a>
     </div>
   </section>
@@ -129,6 +153,16 @@ const chapters = [
     overflow: hidden;
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-card);
+  }
+
+  .making {
+    padding-bottom: var(--section-y);
+  }
+
+  .making__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
   }
 
   .team {

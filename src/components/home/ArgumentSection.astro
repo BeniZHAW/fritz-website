@@ -8,9 +8,10 @@ interface Props {
   id: string;
   index: number;
   eyebrow: string;
-  title: string;
+  /** Ein Eintrag pro Zeile. */
+  title: string[];
   mediaSide: 'left' | 'right';
-  /** Abschnitt bleibt beim Scrollen stehen (Nachfuell-Sequenz). */
+  /** Abschnitt bleibt beim Scrollen stehen (Dreh-Sequenz der Dose). */
   pinned?: boolean;
   tone?: 'default' | 'alt';
 }
@@ -31,8 +32,10 @@ const textFrom = mediaSide === 'left' ? 'right' : 'left';
       <slot name="media" />
     </div>
     <div class="argument__text" data-reveal-from={textFrom}>
-      <span class="eyebrow">{String(index).padStart(2, '0')} · {eyebrow}</span>
-      <h2 id={`${id}-title`} class="argument__title">{title}</h2>
+      <span class="eyebrow">{eyebrow}</span>
+      <h2 id={`${id}-title`} class="argument__title">
+        {title.map((line) => <span class="argument__title-line">{line} </span>)}
+      </h2>
       <div class="argument__body">
         <slot />
       </div>
@@ -78,6 +81,11 @@ const textFrom = mediaSide === 'left' ? 'right' : 'left';
   .argument__title {
     font-size: var(--text-2xl);
     color: var(--color-yellow);
+    text-wrap: balance;
+  }
+
+  .argument__title-line {
+    display: block;
   }
 
   .argument__body {
@@ -85,10 +93,6 @@ const textFrom = mediaSide === 'left' ? 'right' : 'left';
     gap: var(--space-4);
     font-size: var(--text-lg);
     color: var(--color-text-muted);
-  }
-
-  .argument__body :global(strong) {
-    color: var(--color-text);
   }
 
   .argument__media {

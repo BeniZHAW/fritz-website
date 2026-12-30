@@ -2,28 +2,40 @@
 import { Image } from 'astro:assets';
 import doseImg from '../../assets/images/produkt-dose.jpg';
 import nachfuellerImg from '../../assets/images/produkt-nachfueller.jpg';
+import beschriftenImg from '../../assets/images/produktion-beschriften.jpg';
+import paketImg from '../../assets/images/produktion-paket.jpg';
+import NewsletterSignup from './NewsletterSignup.astro';
 import { withBase } from '../../config/site';
 import { MAX_QTY_PER_PRODUCT, PRODUCTS, formatCHF, type ProductId } from '../../config/shop';
 
 const thumbs: Record<ProductId, ImageMetadata> = { dose: doseImg, nachfueller: nachfuellerImg };
 
+/** Reihenfolge Strasse, PLZ, Ort: ein Strassenvorschlag fuellt PLZ und Ort gleich mit aus. */
 const fields = [
-  { id: 'firstName', label: 'Vorname', autocomplete: 'given-name', type: 'text', half: true },
-  { id: 'lastName', label: 'Name', autocomplete: 'family-name', type: 'text', half: true },
-  { id: 'email', label: 'E-Mail', autocomplete: 'email', type: 'email', half: false },
-  { id: 'phone', label: 'Telefon', autocomplete: 'tel', type: 'tel', half: false },
-  { id: 'street', label: 'Strasse und Nr.', autocomplete: 'street-address', type: 'text', half: false },
-  { id: 'zip', label: 'PLZ', autocomplete: 'postal-code', type: 'text', half: true, pattern: '[0-9]{4}', inputmode: 'numeric', maxlength: 4 },
-  { id: 'city', label: 'Ort', autocomplete: 'address-level2', type: 'text', half: true },
+  { id: 'firstName', label: 'Vorname', autocomplete: 'given-name', type: 'text', size: 'half', maxlength: 80 },
+  { id: 'lastName', label: 'Name', autocomplete: 'family-name', type: 'text', size: 'half', maxlength: 80 },
+  { id: 'email', label: 'E-Mail', autocomplete: 'email', type: 'email', size: 'full', inputmode: 'email', maxlength: 160 },
+  { id: 'phone', label: 'Telefon', autocomplete: 'tel', type: 'tel', size: 'full', inputmode: 'tel', maxlength: 30 },
+  { id: 'street', label: 'Strasse und Nr.', autocomplete: 'address-line1', type: 'text', size: 'full', maxlength: 120 },
+  { id: 'zip', label: 'PLZ', autocomplete: 'postal-code', type: 'text', size: 'third', inputmode: 'numeric', maxlength: 4, pattern: '[0-9]{4}' },
+  { id: 'city', label: 'Ort', autocomplete: 'address-level2', type: 'text', size: 'two-thirds', maxlength: 80 },
 ] as const;
 ---
 
 <section id="bestellen" class="order" aria-labelledby="bestellen-title">
   <div class="container">
     <header class="order__head">
-      <span class="eyebrow">Bestellen</span>
-      <h2 id="bestellen-title" class="order__title">Dein FRITZ wartet schon.</h2>
-      <p class="lead">Bestellen, Mail mit TWINT-Link erhalten, bezahlen. Wir verschicken von Hand aus Muri.</p>
+      <div class="order__head-text">
+        <span class="eyebrow">Bestellen</span>
+        <h2 id="bestellen-title" class="order__title">Dein FRITZ wartet schon.</h2>
+      </div>
+      <Image
+        src={paketImg}
+        alt="Paket mit sechs FRITZ-Dosen, daneben wird von Hand eine Karte geschrieben"
+        widths={[480, 800, 1400]}
+        sizes="(max-width: 860px) 100vw, 640px"
+        class="order__photo"
+      />
     </header>
 
     <form class="order__form" data-order-form novalidate>
@@ -38,7 +50,7 @@ const fields = [
                   {product.name}
                 </label>
                 <span class="line__note">
-                  {formatCHF(product.price)} · {product.shippingNote}
+                  {product.weight} · {formatCHF(product.price)} · {product.shippingNote}
                 </span>
               </div>
               <div class="stepper">
@@ -77,7 +89,7 @@ const fields = [
         <div class="fields">
           {
             fields.map((f) => (
-              <div class:list={['field', { 'field--half': f.half }]}>
+              <div class={`field field--${f.size}`}>
                 <label for={f.id}>{f.label}</label>
                 <input
                   id={f.id}
@@ -85,9 +97,10 @@ const fields = [
                   type={f.type}
                   autocomplete={f.autocomplete}
                   required
+                  enterkeyhint="next"
                   pattern={'pattern' in f ? f.pattern : undefined}
                   inputmode={'inputmode' in f ? f.inputmode : undefined}
-                  maxlength={'maxlength' in f ? f.maxlength : undefined}
+                  maxlength={f.maxlength}
                   aria-describedby={`${f.id}-error`}
                 />
                 <span class="field__error" id={`${f.id}-error`} />
@@ -115,7 +128,7 @@ const fields = [
         </div>
 
         <button type="submit" class="btn btn--primary order__submit" data-submit>
-          Verbindlich bestellen
+          Bestellen
         </button>
         <p class="order__twint">
           Nach der Bestellung erhältst du per E-Mail deinen persönlichen <strong>TWINT-Link</strong> zur Zahlung.
@@ -125,6 +138,13 @@ const fields = [
     </form>
 
     <div class="order__success" data-order-success hidden tabindex="-1">
+      <Image
+        src={beschriftenImg}
+        alt="Ein FRITZ-Paket wird von Hand beschriftet"
+        widths={[480, 800, 1200]}
+        sizes="(max-width: 700px) 90vw, 576px"
+        class="order__success-photo"
+      />
       <span class="order__success-icon" aria-hidden="true">✓</span>
       <h3 data-success-title>Merci!</h3>
       <p data-success-text></p>
@@ -133,12 +153,15 @@ const fields = [
       </p>
       <button type="button" class="btn btn--ghost" data-order-reset>Neue Bestellung</button>
     </div>
+
+    <NewsletterSignup />
   </div>
 </section>
 
 <script>
   import { calcTotals, formatCHF, freeShippingHint, PRODUCTS, type ProductId } from '../../config/shop';
   import { clearCart, getCart, onCartChange, setQty } from '../../scripts/cart';
+  import { formatPhone, setupAddress } from '../../scripts/address';
   import { submitOrder, type OrderRequest } from '../../scripts/order-api';
 
   const form = document.querySelector<HTMLFormElement>('[data-order-form]');
@@ -204,6 +227,11 @@ const fields = [
       input.addEventListener('input', () => input.getAttribute('aria-invalid') === 'true' && validateField(input));
     });
 
+    const field = (id: string) => form.querySelector<HTMLInputElement>(`#${id}`)!;
+    setupAddress({ zip: field('zip'), city: field('city'), street: field('street') });
+    const phone = field('phone');
+    phone.addEventListener('blur', () => (phone.value = formatPhone(phone.value)));
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (submitError) submitError.hidden = true;
@@ -249,7 +277,7 @@ const fields = [
       const result = await submitOrder(order);
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Verbindlich bestellen';
+        submitBtn.textContent = 'Bestellen';
       }
 
       if (!result.ok) {
@@ -294,8 +322,31 @@ const fields = [
 
   .order__head {
     display: grid;
-    gap: var(--space-4);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: center;
+    gap: var(--space-6);
     margin-bottom: var(--space-7);
+  }
+
+  .order__head-text {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .order__head :global(.order__photo) {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: 50% 60%;
+    border-radius: var(--radius-lg);
+  }
+
+  .order__success :global(.order__success-photo) {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: 50% 70%;
+    border-radius: var(--radius-md);
   }
 
   .order__title {
@@ -444,10 +495,6 @@ const fields = [
     font-weight: 700;
   }
 
-  .hint::before {
-    content: '🚚 ';
-  }
-
   .hint--done {
     background: rgb(123 216 143 / 0.12);
     color: var(--color-success);
@@ -456,18 +503,28 @@ const fields = [
   .fields {
     clear: both;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: var(--space-4);
   }
 
   .field {
+    position: relative;
     grid-column: 1 / -1;
     display: grid;
+    align-content: start;
     gap: var(--space-1);
   }
 
   .field--half {
-    grid-column: span 1;
+    grid-column: span 3;
+  }
+
+  .field--third {
+    grid-column: span 2;
+  }
+
+  .field--two-thirds {
+    grid-column: span 4;
   }
 
   .field label {
@@ -499,6 +556,46 @@ const fields = [
 
   .field input[aria-invalid='true'] {
     border-color: var(--color-danger);
+  }
+
+  /* Vorschlagsliste (wird per Script eingefuegt) */
+  .field :global(.suggest) {
+    position: absolute;
+    inset: 100% auto auto 0;
+    z-index: 5;
+    width: 100%;
+    min-width: min(300px, 80vw);
+    margin: var(--space-1) 0 0;
+    padding: var(--space-1);
+    max-height: 320px;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid var(--color-yellow);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-card);
+  }
+
+  .field :global(.suggest li) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  .field :global(.suggest li:hover),
+  .field :global(.suggest li[aria-selected='true']) {
+    background: var(--color-yellow);
+    color: var(--color-on-yellow);
+  }
+
+  .field :global(.suggest small) {
+    font-size: var(--text-xs);
+    opacity: 0.75;
   }
 
   .field__error {
@@ -601,6 +698,19 @@ const fields = [
     color: var(--color-text-muted);
   }
 
+  @media (max-width: 860px) {
+    .order__head {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-5);
+      margin-bottom: var(--space-6);
+    }
+
+    /* flacher Streifen, damit das Formular nicht nach unten rutscht */
+    .order__head :global(.order__photo) {
+      aspect-ratio: 2 / 1;
+    }
+  }
+
   @media (max-width: 960px) {
     .order__form {
       grid-template-columns: 1fr;
@@ -628,10 +738,6 @@ const fields = [
     .stepper {
       grid-column: 1 / -1;
       justify-self: end;
-    }
-
-    .fields {
-      grid-template-columns: 1fr;
     }
 
     .field--half {

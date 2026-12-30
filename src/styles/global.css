@@ -196,3 +196,20 @@ select {
   font-weight: 700;
   pointer-events: none;
 }
+
+/* Foto im Hochformat 4:5 mit runden Ecken */
+.photo {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

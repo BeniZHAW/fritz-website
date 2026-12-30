@@ -9,7 +9,9 @@ export type ProductId = 'dose' | 'nachfueller';
 export interface Product {
   id: ProductId;
   name: string;
-  variant: string;
+  /** Nur fuer Suchmaschinen (strukturierte Daten). */
+  description: string;
+  weight: string;
   /** Preis in CHF inkl. MwSt. */
   price: number;
   shippingNote: string;
@@ -19,16 +21,18 @@ export const PRODUCTS: readonly Product[] = [
   {
     id: 'dose',
     name: 'FRITZ Dose',
-    variant: 'Paprika · 110 g · Alu-Dose',
+    description: 'Paprika-Gewürz in der Alu-Dose, 110 g',
+    weight: '110 g',
     price: 11,
-    shippingNote: 'Versand CHF 6.–, ab 2 Dosen gratis',
+    shippingNote: 'Ab 2 Dosen gratis Versand',
   },
   {
     id: 'nachfueller',
     name: 'FRITZ Nachfüllpackung',
-    variant: 'Paprika · 110 g · Nachfüllbeutel',
+    description: 'Paprika-Gewürz in der Nachfüllpackung, 110 g',
+    weight: '110 g',
     price: 8,
-    shippingNote: 'Immer versandfrei',
+    shippingNote: 'Gratis Versand',
   },
 ] as const;
 

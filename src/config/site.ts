@@ -11,6 +11,8 @@ export const SITE = {
     'FRITZ: das Allrounder-Paprikagewürz aus Muri AG. Natürliche Zutaten, keine künstlichen Zusatzstoffe, von Hand abgefüllt in der Dose fürs Leben. Jetzt online bestellen.',
   email: 'hoi@pommes-fritz.ch',
   location: 'CH-5630 Muri AG',
+  /** TODO: Link zum FRITZ-Profil eintragen, bis dahin fuehrt der Button nur auf instagram.com. */
+  instagram: 'https://www.instagram.com/',
   orderAnchor: withBase('/#bestellen'),
 } as const;
 
@@ -18,6 +20,11 @@ export const NAV = [
   { href: withBase('/unsere-geschichte'), label: 'Unsere Geschichte' },
   { href: withBase('/rezepte'), label: 'Rezepte' },
   { href: withBase('/verkaufsstellen'), label: 'Verkaufsstellen' },
+] as const;
+
+export const SERVICE_NAV = [
+  { href: withBase('/kontakt'), label: 'Kontakt' },
+  { href: withBase('/fragen'), label: 'Q&A' },
 ] as const;
 
 export const LEGAL_NAV = [{ href: withBase('/impressum'), label: 'Impressum & Datenschutz' }] as const;
