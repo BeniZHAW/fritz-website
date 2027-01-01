@@ -1,6 +1,8 @@
 ---
 /**
  * Fotogalerie. Wischen auf dem Handy, Pfeile auf dem Desktop.
+ * Mit `autoplay` zieht sie langsam von selbst weiter und beginnt am Ende nahtlos von vorne. Ein Klick auf ein Foto
+ * haelt sie an, der naechste startet sie wieder. Mit "Bewegung reduzieren" steht sie still.
  * Ohne JavaScript bleibt die Galerie normal scrollbar, nur die Pfeile fehlen.
  */
 import { Image } from 'astro:assets';
@@ -8,17 +10,15 @@ import { Image } from 'astro:assets';
 interface Props {
   photos: { src: ImageMetadata; alt: string; title?: string }[];
   label: string;
-  /** Kennzeichnung, solange die Fotos ersetzt werden sollen. */
-  placeholder?: string;
+  autoplay?: boolean;
   /** Mehrere Fotos nebeneinander (ganze Breite) statt eines grossen. */
   wide?: boolean;
 }
 
-const { photos, label, placeholder, wide = false } = Astro.props;
+const { photos, label, autoplay = false, wide = false } = Astro.props;
 ---
 
-<div class:list={['gallery', { 'gallery--wide': wide }]} data-gallery role="group" aria-label={label}>
-  {placeholder && <span class="placeholder-badge">{placeholder}</span>}
+<div class:list={['gallery', { 'gallery--wide': wide }]} data-gallery data-autoplay={autoplay} role="group" aria-label={label}>
   <ul class="gallery__track" data-gallery-track tabindex="0" aria-label={`${label}, seitlich scrollbar`}>
     {
       photos.map((photo) => (
@@ -45,23 +45,114 @@ const { photos, label, placeholder, wide = false } = Astro.props;
     if (!track || !nav) return;
 
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => {
-      const max = track.scrollWidth - track.clientWidth - 4;
-      buttons.forEach((b) => (b.disabled = b.dataset.galleryStep === '-1' ? track.scrollLeft < 4 : track.scrollLeft > max));
+    const originals = [...track.children] as HTMLElement[];
+    const stepWidth = () => originals[1].offsetLeft - originals[0].offsetLeft;
+
+    const loops = gallery.hasAttribute('data-autoplay');
+    if (!loops) {
+      const update = () => {
+        const max = track.scrollWidth - track.clientWidth - 4;
+        buttons.forEach((b) => (b.disabled = b.dataset.galleryStep === '-1' ? track.scrollLeft < 4 : track.scrollLeft > max));
+      };
+      buttons.forEach((button) => {
+        button.addEventListener('click', () => {
+          track.scrollBy({ left: stepWidth() * Number(button.dataset.galleryStep), behavior: calm.matches ? 'auto' : 'smooth' });
+        });
+      });
+      track.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      nav.hidden = false;
+      update();
+      return;
+    }
+
+    // Kopien der ersten zwei Fotos am Ende: so geht es nach dem letzten Foto ohne sichtbaren Ruecksprung weiter
+    originals.slice(0, 2).forEach((item) => {
+      const copy = item.cloneNode(true) as HTMLElement;
+      copy.setAttribute('aria-hidden', 'true');
+      track.append(copy);
+    });
+
+    const REST = 3500; // so lange steht ein Foto still
+    const REST_AFTER_TOUCH = 8000; // nach Wischen oder Pfeil laenger warten
+    const GLIDE = 1600; // Dauer eines automatischen Wechsels
+    let timer = 0;
+    let frame = 0;
+    let stopped = false;
+    let visible = false;
+
+    const rewind = () => {
+      const length = stepWidth() * originals.length;
+      if (track.scrollLeft >= length - 2) track.scrollLeft -= length;
     };
 
+    /** Gleitet um ein Foto weiter (direction 1) oder zurueck (-1). */
+    const glide = (direction: number, duration: number) => {
+      cancelAnimationFrame(frame);
+      rewind();
+      const step = stepWidth();
+      if (direction < 0 && track.scrollLeft < 4) {
+        track.style.scrollSnapType = 'none';
+        track.scrollLeft = step * originals.length;
+      }
+      const from = track.scrollLeft;
+      const to = (Math.round(from / step) + direction) * step;
+      const start = performance.now();
+      track.style.scrollSnapType = 'none'; // Einrasten wuerde das Gleiten stoeren
+      const move = (now: number) => {
+        const t = duration === 0 ? 1 : Math.min(1, Math.max(0, (now - start) / duration));
+        track.scrollLeft = from + (to - from) * (0.5 - Math.cos(Math.PI * t) / 2);
+        if (t < 1) {
+          frame = requestAnimationFrame(move);
+          return;
+        }
+        rewind();
+        track.style.scrollSnapType = '';
+      };
+      frame = requestAnimationFrame(move);
+    };
+
+    const schedule = (delay = REST) => {
+      clearTimeout(timer);
+      if (stopped || !visible || calm.matches) return;
+      timer = window.setTimeout(() => {
+        glide(1, GLIDE);
+        schedule(GLIDE + REST);
+      }, delay);
+    };
+
+    /** Wer selber wischt oder scrollt, uebernimmt. */
+    const takeOver = () => {
+      cancelAnimationFrame(frame);
+      track.style.scrollSnapType = '';
+      schedule(REST_AFTER_TOUCH);
+    };
+    track.addEventListener('touchstart', takeOver, { passive: true });
+    track.addEventListener('wheel', (event) => Math.abs(event.deltaX) > Math.abs(event.deltaY) && takeOver(), { passive: true });
+    track.addEventListener('keydown', takeOver);
+    track.addEventListener('scrollend', () => !track.style.scrollSnapType && rewind());
+
+    track.addEventListener('click', () => {
+      stopped = !stopped;
+      if (stopped) clearTimeout(timer);
+      else schedule(400);
+    });
     buttons.forEach((button) => {
       button.addEventListener('click', () => {
-        const [first, second] = track.children as unknown as HTMLElement[];
-        const step = second.offsetLeft - first.offsetLeft;
-        track.scrollBy({ left: step * Number(button.dataset.galleryStep), behavior: calm.matches ? 'auto' : 'smooth' });
+        glide(Number(button.dataset.galleryStep), calm.matches ? 0 : 500);
+        schedule(REST_AFTER_TOUCH);
       });
     });
 
-    track.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
+    calm.addEventListener('change', () => schedule());
+    new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        schedule();
+      },
+      { threshold: 0.4 },
+    ).observe(track);
     nav.hidden = false;
-    update();
   });
 </script>
 

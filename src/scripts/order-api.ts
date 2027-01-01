@@ -4,7 +4,8 @@
  * legt Kunde + Bestellung (Quelle "Webseite") an und verschickt die
  * Bestaetigung mit TWINT-Link.
  *
- * Ohne PUBLIC_ORDER_API_URL laeuft der Prototyp-Modus: nichts wird gesendet.
+ * ACHTUNG: Ohne PUBLIC_ORDER_API_URL laeuft der Prototyp-Modus. Der Ablauf sieht aus wie echt,
+ * es wird aber nichts gesendet. Vor dem Livegang muss die Adresse gesetzt sein.
  */
 import type { ProductId } from '../config/shop';
 
@@ -21,22 +22,24 @@ export interface OrderRequest {
   items: { productId: ProductId; quantity: number }[];
   note: string;
   acceptedTerms: boolean;
+  /** Freiwillige Newsletter-Anmeldung. Das ERP muss die Adresse per Mail bestaetigen lassen (Double-Opt-in). */
+  newsletter: boolean;
   /** Honeypot, muss leer bleiben */
   website: string;
 }
 
 export type OrderResult =
-  | { ok: true; prototype: boolean; orderNumber?: string }
+  | { ok: true; orderNumber?: string }
   | { ok: false; message: string };
 
 const API_URL: string = import.meta.env.PUBLIC_ORDER_API_URL ?? '';
 
-export const isPrototypeMode = API_URL === '';
+const isPrototypeMode = API_URL === '';
 
 export async function submitOrder(order: OrderRequest): Promise<OrderResult> {
   if (isPrototypeMode) {
     await new Promise((resolve) => setTimeout(resolve, 600));
-    return { ok: true, prototype: true };
+    return { ok: true };
   }
 
   try {
@@ -49,7 +52,7 @@ export async function submitOrder(order: OrderRequest): Promise<OrderResult> {
     if (!response.ok) {
       return { ok: false, message: data.message ?? 'Die Bestellung konnte nicht gesendet werden.' };
     }
-    return { ok: true, prototype: false, orderNumber: data.orderNumber };
+    return { ok: true, orderNumber: data.orderNumber };
   } catch {
     return { ok: false, message: 'Keine Verbindung. Bitte versuche es nochmals.' };
   }

@@ -1,7 +1,8 @@
 /**
  * Erzeugt Arbeitsbilder aus den Originalen in assets-src/ (Ergaenzung zu prepare-images.ps1):
  * - Produktbilder gerade stellen: Entzerren statt nur drehen, gelbe Pfeile der Vorlage entfernen
- * - Galerie-Fotos verkleinern
+ * - Dose und Deckel einzeln freistellen
+ * - Galerie-Fotos und Shooting-Fotos zuschneiden und verkleinern
  * Aufruf: node scripts/prepare-images.mjs (laeuft am Ende von `npm run images` mit)
  */
 import path from 'node:path';
@@ -182,55 +183,69 @@ async function nachfueller() {
 }
 
 /**
- * Etikette der Dose abwickeln (fuer src/scripts/can-spinner.ts, Masse muessen dort passen).
- * Das Foto zeigt gut 120 Grad: diese Vorderseite kommt zweimal (vorne und hinten). Die Luecken dazwischen
- * fuellen Orange und Rot aus dem Foto, getrennt durch ein gelbes Band, das die Welle zur linken Kante hochfuehrt.
- * Nachgebaut, bis es eine echte Dreh-Sequenz gibt.
+ * Dose in zwei Teile freistellen fuer die Animation nach der Bestellung (src/components/home/OrderSuccess.astro):
+ * Koerper und Deckel, dazu gezeichnet die Oeffnung mit Blick auf die Innenwand. Alle behalten die Flaeche 800 x 1160, damit sie passgenau uebereinander liegen.
  */
-async function etikett() {
-  const { data, info } = await sharp(out('produkt-dose.jpg')).raw().toBuffer({ resolveWithObject: true });
-  const [w, top, bottom] = [2400, 190, 1084];
-  const h = bottom - top;
-  const [center, radius, half] = [400, 320, 60]; // half: brauchbarer Winkel links und rechts der Mitte
-  const at = (x, y, ch) => data[(Math.round(y) * info.width + Math.round(x)) * info.channels + ch];
-  const smooth = (n) => {
-    const t = clamp01(n);
-    return t * t * (3 - 2 * t);
-  };
-  /** Laeuft in einem Ausschnitt hin und her, damit Muster ohne Kante wiederholt werden. */
-  const bounce = (n, from, size) => from + size - Math.abs((n % (2 * size)) - size);
-  const front = (angle, y, ch) => at(center + Math.sin((angle * Math.PI) / 180) * radius, top + y, ch);
-  const band = [226, 142, 36];
+async function doseTeile() {
+  const [w, h] = [800, 1160];
+  const svg = (content) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${content}</svg>`);
+  const cut = (shape) =>
+    sharp(out('produkt-dose.jpg'))
+      .extract({ left: 0, top: 0, width: w, height: h })
+      .ensureAlpha()
+      .composite([{ input: svg(`<path d="${shape}" fill="#fff"/>`), blend: 'dest-in' }])
+      .png()
+      .toBuffer();
 
-  const px = Buffer.alloc(w * h * 3);
-  for (let i = 0; i < w; i++) {
-    const angle = ((((i / w) * 360 + 90) % 180) + 180) % 180 - 90; // Mitte jeder Vorderseite = 0, eine liegt bei i = w / 2
-    const gap = Math.abs(angle) > half;
-    const t = gap ? (angle > 0 ? angle - half : angle + 180 - half) / (180 - 2 * half) : 0;
-    const border = 800 - 560 * smooth(t);
-    const [fromRight, fromLeft] = [1 - smooth(t / 0.3), smooth((t - 0.7) / 0.3)];
-    for (let y = 0; y < h; y++) {
-      for (let ch = 0; ch < 3; ch++) {
-        let value;
-        if (!gap) value = front(angle, y, ch);
-        else {
-          const orange = at(bounce(i, 470, 180), top + 14 + (y / h) * 270, ch);
-          const red = at(bounce(i, 130, 70), bounce(y, 900, 150), ch);
-          const below = smooth((y - border) / 6 + 0.5);
-          const onBand = smooth((26 - Math.abs(y - border)) / 8);
-          value = (orange * (1 - below) + red * below) * (1 - onBand) + band[ch] * onBand;
-          value = value * (1 - fromRight - fromLeft) + front(half, y, ch) * fromRight + front(-half, y, ch) * fromLeft;
-        }
-        px[(y * w + i) * 3 + ch] = value;
-      }
-    }
-  }
-  await sharp(px, { raw: { width: w, height: h, channels: 3 } }).jpeg({ quality: 86 }).toFile(out('dose-etikett.jpg'));
-  console.log(`dose-etikett.jpg  ${w}x${h}`);
+  const opening = svg(`
+    <defs>
+      <linearGradient id="rim"><stop offset="0" stop-color="#d9d3e6"/><stop offset=".25" stop-color="#6d6779"/><stop offset=".7" stop-color="#8f889c"/><stop offset="1" stop-color="#e6e0f0"/></linearGradient>
+      <linearGradient id="wall"><stop offset="0" stop-color="#3b3744"/><stop offset=".3" stop-color="#8a8496"/><stop offset=".6" stop-color="#6d6779"/><stop offset="1" stop-color="#35313d"/></linearGradient>
+      <linearGradient id="depth" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".65"/></linearGradient>
+    </defs>
+    <ellipse cx="400" cy="182" rx="318" ry="34" fill="url(#rim)"/>
+    <ellipse cx="400" cy="183" rx="304" ry="26" fill="url(#wall)"/>
+    <ellipse cx="400" cy="183" rx="304" ry="26" fill="url(#depth)"/>`);
+  const body = await cut('M82 184 Q400 166 718 184 L716 1080 Q724 1086 720 1100 L716 1126 Q400 1146 84 1126 L68 1100 Q66 1086 80 1080 Z');
+  await sharp(body).png({ palette: true, quality: 90 }).toFile(out('dose-koerper.png'));
+  await sharp(opening).png({ palette: true, quality: 90 }).toFile(out('dose-oeffnung.png'));
+  const lid = await cut('M64 187 Q62 178 76 172 L78 92 Q80 42 130 32 Q400 6 670 32 Q722 42 724 92 L726 172 Q740 178 738 187 Q400 160 64 187 Z');
+  await sharp(lid).png({ palette: true, quality: 90 }).toFile(out('dose-deckel.png'));
+  console.log('dose-koerper.png, dose-oeffnung.png, dose-deckel.png');
 }
 
 /** Galerie "Würz dir die Welt": Fotos der bisherigen Webseite, bis das Shooting sie ersetzt. */
-const GALLERY = { pasta: 'full_05', poulet: 'full_03', pfanne: 'full_09', bratkartoffeln: 'full_06', spiess: 'full_07', feuer: 'full_10' };
+const GALLERY = { pasta: 'full_05', poulet: 'full_03', pfanne: 'full_09', spiess: 'full_07', feuer: 'full_10' };
+
+/**
+ * Fotos von 2025 aus den grossen Originalen. Ausschnitt als Anteil von Breite und Hoehe, damit keine fremden Marken im Bild sind.
+ * [Datei, left, top, width, height, Zielbreite]
+ */
+const FOTOS_2025 = {
+  'galerie-hackpfanne': ['DSC07880', 0, 0, 1, 1, 1200],
+  'galerie-hoernli': ['DSC07911', 0, 0.205, 0.795, 0.795, 1200],
+  'galerie-quesadilla': ['DSC08003', 0.225, 0.225, 0.775, 0.775, 1200],
+  'geschichte-pommes': ['_DSC8518', 0.17, 0.2, 0.83, 0.55, 1400],
+  'plakat-haerdoepfel': ['_DSC7465', 0, 0, 1, 1, 1400],
+};
+
+async function fotos2025() {
+  for (const [name, [file, left, top, width, height, target]] of Object.entries(FOTOS_2025)) {
+    const image = sharp(src(`2025/${file}.jpg`));
+    const size = await image.metadata();
+    await image
+      .extract({
+        left: Math.floor(left * size.width),
+        top: Math.floor(top * size.height),
+        width: Math.floor(width * size.width),
+        height: Math.floor(height * size.height),
+      })
+      .resize({ width: target })
+      .jpeg({ quality: 84 })
+      .toFile(out(`${name}.jpg`));
+    console.log(`${name}.jpg`);
+  }
+}
 
 async function galerie() {
   for (const [name, file] of Object.entries(GALLERY)) {
@@ -281,7 +296,7 @@ async function hide(image, [points, blur], scale) {
 
 async function shooting() {
   for (const [name, [file, left, top, width, height, target]] of Object.entries(SHOOTING)) {
-    let image = sharp(path.join(root, 'original_pictures/gross', `${file}.jpg`));
+    let image = sharp(src(`produktion/gross/${file}.jpg`));
     const scale = (await image.metadata()).width / 3803;
     const [x, y, w, h] = [left, top, width, height].map((n) => Math.floor(n * scale));
     if (HIDE[name]) image = await hide(image, HIDE[name], scale);
@@ -295,7 +310,4 @@ async function shooting() {
 }
 
 await dose();
-await etikett();
-await nachfueller();
-await galerie();
-await shooting();
+await Promise.all([doseTeile(), nachfueller(), galerie(), fotos2025(), shooting()]);

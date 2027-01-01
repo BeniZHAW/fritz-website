@@ -1,5 +1,5 @@
 # Erzeugt die Arbeitsbilder in src/assets/images aus den Originalen in assets-src/.
-# Originale (bis 10 MB) bleiben ausserhalb von Git; Astro optimiert die Arbeitsbilder beim Build weiter.
+# Originale (bis 50 MB) bleiben ausserhalb von Git; Astro optimiert die Arbeitsbilder beim Build weiter.
 # Aufruf: pwsh scripts/prepare-images.ps1
 
 Add-Type -AssemblyName System.Drawing

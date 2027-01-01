@@ -9,14 +9,17 @@
     "build": "astro check && astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "images": "pwsh -NoProfile -File scripts/prepare-images.ps1"
+    "images": "pwsh -NoProfile -File scripts/prepare-images.ps1",
+    "videos": "uv run scripts/prepare-videos.py"
   },
   "dependencies": {
     "astro": "^7.4.10",
-    "gsap": "^3.15.1"
+    "gsap": "^3.15.1",
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@types/three": "^0.180.0",
     "typescript": "^6.0.3"
   }
 }
