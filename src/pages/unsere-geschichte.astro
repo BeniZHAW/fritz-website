@@ -2,7 +2,10 @@
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
+import TeamPortraits from '../components/TeamPortraits.astro';
 import Gallery from '../components/home/Gallery.astro';
+import pommesImg from '../assets/images/geschichte-pommes.jpg';
+import teamImg from '../assets/images/produktion-team.jpg';
 import kuecheImg from '../assets/images/produktion-kueche.jpg';
 import probierenImg from '../assets/images/produktion-probieren.jpg';
 import paprika from '../assets/images/making-of-1-paprika.jpg';
@@ -22,11 +25,12 @@ const makingOf = [
   { src: einpacken, alt: 'Ein Paket wird mit einem FRITZ-Kleber verschlossen', title: 'Einpacken' },
 ];
 
-const chapters = [
+const chapters: { step: string; title: string; text: string; photo?: { src: ImageMetadata; alt: string } }[] = [
   {
     step: 'Die Rezeptur',
     title: 'Ein Vater sucht ein Pommes-Gewürz.',
     text: 'Noahs Vater fand kein gutes Pommes-frites-Gewürz mehr. Also hat er selbst getüftelt, so lange, bis die Mischung genau stimmte.',
+    photo: { src: pommesImg, alt: 'Frische Pommes mit Paprikagewürz im Blech neben der Fritteuse' },
   },
   {
     step: 'Die Jahre am Familientisch',
@@ -42,6 +46,7 @@ const chapters = [
     step: 'FRITZ',
     title: 'Aus dem Pommes-Gewürz wird FRITZ.',
     text: 'Gemeinsam haben wir dem Gewürz einen Namen, ein Gesicht und eine Marke gegeben: FRITZ, das Allrounder-Paprikagewürz. Jung, frisch und ein bisschen frech.',
+    photo: { src: teamImg, alt: 'Zwei der drei FRITZ-Gründer füllen lachend eine Dose ab' },
   },
 ];
 ---
@@ -68,6 +73,9 @@ const chapters = [
             <span class="eyebrow">{c.step}</span>
             <h2 class="chapter__title">{c.title}</h2>
             <p>{c.text}</p>
+            {c.photo && (
+              <Image src={c.photo.src} alt={c.photo.alt} widths={[480, 800, 1200]} sizes="(max-width: 860px) 85vw, 560px" class="chapter__photo" />
+            )}
           </li>
         ))
       }
@@ -88,12 +96,7 @@ const chapters = [
   <section class="team">
     <div class="container team__inner">
       <h2 class="team__title">Die Köpfe hinter FRITZ</h2>
-      <ul class="team__list">
-        <li><span class="team__avatar" aria-hidden="true">N</span><strong>Noah</strong></li>
-        <li><span class="team__avatar" aria-hidden="true">C</span><strong>Cyrill</strong></li>
-        <li><span class="team__avatar" aria-hidden="true">B</span><strong>Beni</strong></li>
-      </ul>
-      <p class="team__note">Porträts folgen.</p>
+      <TeamPortraits />
       <a href={SITE.orderAnchor} class="btn btn--primary">FRITZ probieren</a>
     </div>
   </section>
@@ -146,6 +149,14 @@ const chapters = [
     color: var(--color-text);
   }
 
+  .chapter :global(.chapter__photo) {
+    width: 100%;
+    margin-top: var(--space-3);
+    aspect-ratio: 5 / 4;
+    object-fit: cover;
+    border-radius: var(--radius-lg);
+  }
+
   .story__photo {
     position: sticky;
     top: calc(var(--header-h) + var(--space-5));
@@ -180,40 +191,6 @@ const chapters = [
   .team__title {
     font-size: var(--text-2xl);
     color: var(--color-yellow);
-  }
-
-  .team__list {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-7);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .team__list li {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-3);
-    font-size: var(--text-lg);
-  }
-
-  .team__avatar {
-    display: grid;
-    place-items: center;
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    border: 2px dashed var(--color-yellow);
-    font-family: var(--font-display);
-    font-size: var(--text-2xl);
-    color: var(--color-yellow);
-  }
-
-  .team__note {
-    color: var(--color-text-subtle);
-    font-size: var(--text-sm);
   }
 
   @media (max-width: 860px) {

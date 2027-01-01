@@ -1,15 +1,6 @@
 ---
-/** Argument 3: Handarbeit in Muri. Bild wird beim Scrollen von unscharf zu scharf. Portraets zu dritt folgen. */
-import { Image } from 'astro:assets';
-import team from '../../assets/images/produktion-team.jpg';
+/** Argument 3: Handarbeit in Muri. Die drei Gruender als bewegte Portraets. */
+import TeamPortraits from '../TeamPortraits.astro';
 ---
 
-<figure class="photo">
-  <Image
-    src={team}
-    alt="Zwei der drei FRITZ-Gründer füllen lachend eine Dose ab"
-    widths={[480, 800, 1200]}
-    sizes="(max-width: 860px) 100vw, 560px"
-    data-team-focus
-  />
-</figure>
+<TeamPortraits moving />

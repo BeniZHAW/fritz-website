@@ -6,5 +6,4 @@ dist/
 !.env.example
 # Originalbilder (bis 50 MB pro Datei) gehoeren nicht ins Repo
 assets-src/
-original_pictures/
 .DS_Store

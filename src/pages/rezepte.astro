@@ -1,6 +1,8 @@
 ---
+import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
+import plakatImg from '../assets/images/plakat-haerdoepfel.jpg';
 import { SITE } from '../config/site';
 
 const ideas = [
@@ -35,6 +37,7 @@ const ideas = [
 
   <section class="community">
     <div class="container community__inner">
+      <div class="community__text">
       <span class="eyebrow">Bald hier</span>
       <h2 class="community__title">Deine FRITZ-Rezepte.</h2>
       <p class="lead">
@@ -42,6 +45,14 @@ const ideas = [
         Planung.
       </p>
       <a href={SITE.orderAnchor} class="btn btn--primary">FRITZ bestellen</a>
+      </div>
+      <Image
+        src={plakatImg}
+        alt="Plakat «Din Grund meh Härdöpfel z'ässe»: Eine Person streckt im Wald die FRITZ-Dose in die Kamera"
+        widths={[480, 800, 1200]}
+        sizes="(max-width: 860px) 90vw, 480px"
+        class="community__poster"
+      />
     </div>
   </section>
 </BaseLayout>
@@ -81,6 +92,25 @@ const ideas = [
   }
 
   .community__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+    align-items: center;
+    gap: var(--space-7);
+  }
+
+  .community :global(.community__poster) {
+    width: 100%;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+
+  @media (max-width: 860px) {
+    .community__inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .community__text {
     display: grid;
     justify-items: start;
     gap: var(--space-4);

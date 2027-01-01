@@ -52,7 +52,7 @@ const current = Astro.url.pathname.replace(/(\.html|\/)$/, '') || '/';
       </div>
     </nav>
 
-    <a href={withBase('/')} class="site-header__logo" aria-label="FRITZ Startseite">
+    <a href={withBase('/')} class="site-header__logo" aria-label="FRITZ Startseite" data-logo>
       <Image src={logo} alt="" width={56} height={56} loading="eager" />
     </a>
 
@@ -95,6 +95,21 @@ const current = Astro.url.pathname.replace(/(\.html|\/)$/, '') || '/';
 
   toggle?.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
   document.querySelector('[data-order-link]')?.addEventListener('click', () => setOpen(false));
+  // Auf der Startseite ohne Neuladen nach oben und den Auftakt (Handy: Dose, dann Text) sofort von vorne zeigen
+  document.querySelector('[data-logo]')?.addEventListener('click', (event) => {
+    const { ctrlKey, metaKey, shiftKey } = event as MouseEvent;
+    const hero = document.querySelector('[data-hero]');
+    if (!hero || ctrlKey || metaKey || shiftKey) return;
+    event.preventDefault();
+    setOpen(false);
+    history.replaceState(history.state, '', window.location.pathname);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    hero.getAnimations({ subtree: true }).forEach((animation) => {
+      if (!(animation instanceof CSSAnimation)) return;
+      animation.currentTime = 0;
+      animation.play();
+    });
+  });
   menu?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !header?.classList.contains('menu-open')) return;

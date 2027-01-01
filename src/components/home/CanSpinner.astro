@@ -1,19 +1,17 @@
 ---
 /**
  * Argument 2: Die Dose dreht sich beim Scrollen einmal um sich selbst.
- * Das Foto bleibt stehen (Deckel, Rand, Licht), nur die Etikette wird darueber gedreht:
- * src/scripts/can-spinner.ts legt die abgewickelte Etikette (dose-etikett.jpg) auf den Zylinder.
- * Die Rueckseite ist nachgebaut, bis eine echte Dreh-Sequenz vom Shooting da ist.
- * Ohne JavaScript oder mit "Bewegung reduzieren" bleibt das Foto der Dose stehen.
+ * Deckel und Rand kommen vom Foto, die Etikette dreht sich als 3D-Modell darueber (src/scripts/can-spinner.ts).
+ * Foto (800 x 1260, gleicher Ausschnitt) und Seitenverhaeltnis muessen zum Modell passen.
+ * Ohne JavaScript, ohne WebGL oder mit "Bewegung reduzieren" bleibt das Foto stehen.
  */
 import { Image } from 'astro:assets';
+import { withBase } from '../../config/site';
 import dose from '../../assets/images/produkt-dose.jpg';
-import label from '../../assets/images/dose-etikett.jpg';
 ---
 
 <div class="spinner">
-  <span class="placeholder-badge">Prototyp · Dreh-Sequenz folgt</span>
-  <div class="spinner__can" data-can-spinner data-label-src={label.src}>
+  <div class="spinner__can" data-can-spinner data-model-src={withBase('/models/fritz.glb')}>
     <Image src={dose} alt="FRITZ Paprika-Dose" widths={[400, 800]} sizes="(max-width: 860px) 60vw, 420px" />
   </div>
 </div>

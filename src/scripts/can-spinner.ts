@@ -1,74 +1,133 @@
 /**
- * Dreht die Etikette auf dem Foto der Dose (produkt-dose.jpg, 800 x 1260).
- * Die abgewickelte Etikette wird Spalte fuer Spalte auf den Zylinder gelegt:
- * Spalte x im Bild liegt beim Winkel asin((x - Mitte) / Radius).
- * Masse muessen zu etikett() in scripts/prepare-images.mjs passen.
+ * Dreht die 3D-Etikette (public/models/fritz.glb) auf dem Foto der Dose. Von Cyrill, Originale in assets-src/dose-3d/.
+ * GSAP liefert den Fortschritt: 0 und 1 = Logo vorne, 0.5 = Zutatenliste vorne.
+ * Three.js und das Modell laden erst 500 px vor dem sichtbaren Bereich.
  */
-const PHOTO = { width: 800, height: 1260 };
-const CAN = { center: 400, radius: 320, left: 106, right: 694, top: 190, bottom: 1084 };
-/** Weicher Rand, damit die gedrehte Etikette ins Foto uebergeht. */
-const FEATHER = { x: 14, y: 8 };
-
-/** Liefert eine Funktion, die die Dose auf `turn` (0 bis 1 = eine Umdrehung) stellt. */
-export async function setupCanSpinner(root: HTMLElement): Promise<(turn: number) => void> {
-  const texture = new Image();
-  texture.src = root.dataset.labelSrc ?? '';
-  await texture.decode();
-
-  const width = CAN.right - CAN.left;
-  const height = CAN.bottom - CAN.top;
-  const canvas = document.createElement('canvas');
-  canvas.width = PHOTO.width;
-  canvas.height = PHOTO.height;
-  canvas.setAttribute('aria-hidden', 'true');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas nicht verfügbar');
-
-  // Winkel pro Bildspalte als Anteil einer Umdrehung
-  const columns = Array.from({ length: width }, (_, i) => Math.asin((CAN.left + i + 0.5 - CAN.center) / CAN.radius) / (2 * Math.PI));
-
-  const fade = (horizontal: boolean) => {
-    const size = horizontal ? width : height;
-    const edge = (horizontal ? FEATHER.x : FEATHER.y) / size;
-    const g = horizontal
-      ? ctx.createLinearGradient(CAN.left, 0, CAN.right, 0)
-      : ctx.createLinearGradient(0, CAN.top, 0, CAN.bottom);
-    g.addColorStop(0, 'transparent');
-    g.addColorStop(edge, '#000');
-    g.addColorStop(1 - edge, '#000');
-    g.addColorStop(1, 'transparent');
-    return g;
-  };
-  const masks = [fade(true), fade(false)];
-
-  // Zum Rand hin dunkler, das Licht dreht sich nicht mit
-  const shade = ctx.createLinearGradient(CAN.left, 0, CAN.right, 0);
-  shade.addColorStop(0, 'rgb(0 0 0 / 0.5)');
-  shade.addColorStop(0.2, 'rgb(0 0 0 / 0)');
-  shade.addColorStop(0.8, 'rgb(0 0 0 / 0)');
-  shade.addColorStop(1, 'rgb(0 0 0 / 0.45)');
-
-  root.append(canvas);
-
-  return (turn) => {
-    // Vorderseite: das unveraenderte Foto zeigen
-    const angle = turn - Math.floor(turn);
-    ctx.clearRect(0, 0, PHOTO.width, PHOTO.height);
-    if (angle < 0.001 || angle > 0.999) return;
-
-    ctx.globalCompositeOperation = 'source-over';
-    columns.forEach((offset, i) => {
-      const u = (((0.5 + offset + angle) % 1) + 1) % 1; // Vorderseite liegt in der Mitte der Etikette
-      const sx = Math.min(texture.naturalWidth - 1, u * texture.naturalWidth);
-      ctx.drawImage(texture, sx, 0, 1, texture.naturalHeight, CAN.left + i, CAN.top, 1, height);
+export async function setupCanSpinner(root: HTMLElement) {
+  let turn = 0;
+  let paint: (() => void) | undefined;
+  let release = () => {};
+  let stopped = false;
+  const observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    observer.disconnect();
+    void start().catch(error => {
+      release();
+      console.warn('FRITZ zeigt das Produktfoto.', error);
     });
-    ctx.globalCompositeOperation = 'source-atop';
-    ctx.fillStyle = shade;
-    ctx.fillRect(CAN.left, CAN.top, width, height);
-    ctx.globalCompositeOperation = 'destination-in';
-    for (const mask of masks) {
-      ctx.fillStyle = mask;
-      ctx.fillRect(0, 0, PHOTO.width, PHOTO.height);
+  }, { rootMargin: '500px' });
+  observer.observe(root);
+
+  async function start() {
+    const url = root.dataset.modelSrc;
+    if (!url || stopped) return;
+    const [T, { GLTFLoader }] = await Promise.all([
+      import('three'), import('three/addons/loaders/GLTFLoader.js')
+    ]);
+    if (stopped) return;
+    const { scene: can } = await new GLTFLoader().loadAsync(url);
+    if (stopped) return;
+    const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
+    const canvas = renderer.domElement;
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.pointerEvents = 'none';
+    const scene = new T.Scene();
+    // Foto als Grundplatte. Die GLB-Geometrie der Banderole bleibt drehbar.
+    const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
+    camera.position.z = 10;
+    const resize = new ResizeObserver(draw);
+    scene.add(can);
+    let found = false;
+    can.traverse(obj => {
+      if (!(obj instanceof T.Mesh)) return;
+      const m = obj.material;
+      if (!m.map) {
+        m.visible = false;
+        return;
+      }
+      found = true;
+      const map = m.map;
+      map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      // Koordinaten im Originalfoto (800 x 1260). Die beiden Bögen
+      // folgen dem Deckelrand und dem gewölbten unteren Falz.
+      obj.material = new T.ShaderMaterial({
+        transparent: true,
+        uniforms: { label: { value: map } },
+        vertexShader: `
+          attribute vec2 uv1;
+          varying vec2 st;
+          varying vec3 surface;
+          void main() {
+            st = uv1;
+            vec3 p = (modelMatrix * vec4(position, 1.)).xyz;
+            float x = p.x / .8561663;
+            float z = p.z / .8561663;
+            float v = (0.7386229 - position.y) / 1.7386229;
+            float y = mix(187.-14.*z,1080.+23.*z,v);
+            surface = vec3(x,v,z);
+            gl_Position = vec4(.8*x,1.-y/630.,-.5*z,1.);
+          }`,
+        fragmentShader: `
+          uniform sampler2D label;
+          varying vec2 st;
+          varying vec3 surface;
+          void main() {
+            float x = surface.x, v = surface.y;
+            if (surface.z < 0.) discard;
+            float a = abs(x);
+            vec3 c = texture2D(label,st).rgb;
+            float key = exp(-pow(abs(x+.19)*1.52,2.));
+            float shade = .46 + .46*key - .25*pow(a,4.);
+            shade *= 1.-.46*exp(-v*32.)-.32*exp(-(1.-v)*22.);
+            shade *= 1.-.14*v;
+            float rim = smoothstep(.83,.985,a);
+            vec3 light = vec3(.008,.006,.016) + vec3(.44,.39,.57)*rim*rim;
+            float grain = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;
+            vec3 result = c*shade*(1.+grain*.085)+light;
+            float alpha = (1.-smoothstep(.90,.972,a))*smoothstep(0.,.005,v)*(1.-smoothstep(.994,1.,v));
+            gl_FragColor = vec4(result,alpha);
+            #include <colorspace_fragment>
+          }`
+      });
+      m.dispose();
+    });
+    if (!found) throw new Error('Etikette fehlt');
+    release = () => {
+      paint = undefined;
+      resize.disconnect();
+      canvas.remove();
+      can.traverse(obj => {
+        if (!(obj instanceof T.Mesh)) return;
+        obj.geometry.dispose();
+        obj.material.uniforms?.label?.value.dispose();
+        obj.material.dispose();
+      });
+      renderer.dispose();
+      release = () => {};
+    };
+    canvas.addEventListener('webglcontextlost', () => release(), { once: true });
+    function draw() {
+      const w = root.clientWidth, h = root.clientHeight;
+      if (!w || !h) return;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.setSize(w, h, false);
+      paint?.();
     }
-  };
+    paint = () => {
+      can.rotation.y = -1.85 - turn * Math.PI * 2;
+      renderer.render(scene, camera);
+    };
+    draw();
+    root.append(canvas);
+    resize.observe(root);
+  }
+
+  return Object.assign((progress: number) => {
+    turn = progress;
+    paint?.();
+  }, { dispose() {
+    stopped = true;
+    observer.disconnect();
+    release();
+  } });
 }

@@ -2,9 +2,7 @@
 import { Image } from 'astro:assets';
 import doseImg from '../../assets/images/produkt-dose.jpg';
 import nachfuellerImg from '../../assets/images/produkt-nachfueller.jpg';
-import beschriftenImg from '../../assets/images/produktion-beschriften.jpg';
 import paketImg from '../../assets/images/produktion-paket.jpg';
-import NewsletterSignup from './NewsletterSignup.astro';
 import { withBase } from '../../config/site';
 import { MAX_QTY_PER_PRODUCT, PRODUCTS, formatCHF, type ProductId } from '../../config/shop';
 
@@ -125,6 +123,15 @@ const fields = [
             </label>
             <span class="field__error" id="acceptedTerms-error"></span>
           </div>
+
+          {/* Freiwillig und bewusst nicht vorausgefuellt: nur ein eigenes Haekchen gilt als Einwilligung */}
+          <div class="field field--check">
+            <input id="newsletter" name="newsletter" type="checkbox" />
+            <label for="newsletter">
+              Ja, ich möchte den FRITZ-Newsletter mit News und Rezepten per E-Mail erhalten.{' '}
+              <span class="optional">(optional)</span>
+            </label>
+          </div>
         </div>
 
         <button type="submit" class="btn btn--primary order__submit" data-submit>
@@ -136,25 +143,6 @@ const fields = [
         <p class="order__error" data-submit-error role="alert" hidden></p>
       </fieldset>
     </form>
-
-    <div class="order__success" data-order-success hidden tabindex="-1">
-      <Image
-        src={beschriftenImg}
-        alt="Ein FRITZ-Paket wird von Hand beschriftet"
-        widths={[480, 800, 1200]}
-        sizes="(max-width: 700px) 90vw, 576px"
-        class="order__success-photo"
-      />
-      <span class="order__success-icon" aria-hidden="true">✓</span>
-      <h3 data-success-title>Merci!</h3>
-      <p data-success-text></p>
-      <p class="order__prototype" data-success-prototype hidden>
-        Prototyp: Diese Bestellung wurde <strong>nicht</strong> gesendet. Später geht sie direkt ins ERP.
-      </p>
-      <button type="button" class="btn btn--ghost" data-order-reset>Neue Bestellung</button>
-    </div>
-
-    <NewsletterSignup />
   </div>
 </section>
 
@@ -162,12 +150,13 @@ const fields = [
   import { calcTotals, formatCHF, freeShippingHint, PRODUCTS, type ProductId } from '../../config/shop';
   import { clearCart, getCart, onCartChange, setQty } from '../../scripts/cart';
   import { formatPhone, setupAddress } from '../../scripts/address';
+  import { saveConfirmation } from '../../scripts/order-confirmation';
+  import { withBase } from '../../config/site';
   import { submitOrder, type OrderRequest } from '../../scripts/order-api';
 
   const form = document.querySelector<HTMLFormElement>('[data-order-form]');
-  const success = document.querySelector<HTMLElement>('[data-order-success]');
 
-  if (form && success) {
+  if (form) {
     const qtyInputs = form.querySelectorAll<HTMLInputElement>('[data-qty]');
     const sum = (key: string) => form.querySelector<HTMLElement>(`[data-sum="${key}"]`);
     const hint = form.querySelector<HTMLElement>('[data-shipping-hint]');
@@ -267,6 +256,7 @@ const fields = [
         items: PRODUCTS.filter((p) => cart[p.id] > 0).map((p) => ({ productId: p.id, quantity: cart[p.id] })),
         note: text('note'),
         acceptedTerms: data.get('acceptedTerms') === 'on',
+        newsletter: data.get('newsletter') === 'on',
         website: text('website'),
       };
 
@@ -291,21 +281,15 @@ const fields = [
       const lines = order.items
         .map((item) => `${item.quantity}× ${PRODUCTS.find((p) => p.id === item.productId)?.name}`)
         .join(', ');
-      success.querySelector('[data-success-title]')!.textContent = `Merci, ${order.customer.firstName}!`;
-      success.querySelector('[data-success-text]')!.textContent =
-        `${lines} für ${formatCHF(totals.total)}. Die Bestätigung mit deinem TWINT-Link kommt an ${order.customer.email}.`;
-      success.querySelector<HTMLElement>('[data-success-prototype]')!.hidden = !result.prototype;
-      form.hidden = true;
-      success.hidden = false;
-      success.focus();
+      saveConfirmation({
+        firstName: order.customer.firstName,
+        email: order.customer.email,
+        lines,
+        total: formatCHF(totals.total),
+      });
       form.reset();
       clearCart();
-    });
-
-    success.querySelector('[data-order-reset]')?.addEventListener('click', () => {
-      success.hidden = true;
-      form.hidden = false;
-      form.querySelector<HTMLElement>('[data-qty]')?.focus();
+      window.location.assign(withBase('/merci'));
     });
 
     render();
@@ -339,14 +323,6 @@ const fields = [
     object-fit: cover;
     object-position: 50% 60%;
     border-radius: var(--radius-lg);
-  }
-
-  .order__success :global(.order__success-photo) {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    object-position: 50% 70%;
-    border-radius: var(--radius-md);
   }
 
   .order__title {
@@ -658,44 +634,6 @@ const fields = [
     color: var(--color-danger);
     font-weight: 700;
     font-size: var(--text-sm);
-  }
-
-  .order__success {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-4);
-    max-width: 640px;
-    margin-inline: auto;
-    padding: var(--space-8) var(--space-6);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    border: 1px solid var(--color-yellow);
-    text-align: center;
-  }
-
-  .order__success h3 {
-    font-size: var(--text-2xl);
-    color: var(--color-yellow);
-  }
-
-  .order__success-icon {
-    display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: var(--color-yellow);
-    color: var(--color-on-yellow);
-    font-size: 2rem;
-    font-weight: 700;
-  }
-
-  .order__prototype {
-    padding: var(--space-3) var(--space-4);
-    border: 1px dashed var(--color-yellow);
-    border-radius: var(--radius-sm);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
   }
 
   @media (max-width: 860px) {

@@ -71,7 +71,8 @@ function canSequence(): () => void {
   const cta = section.querySelector('[data-refill-cta]');
   const intro = section.querySelector('[data-refill-intro]');
   const state = { turn: 0 };
-  let draw: ((turn: number) => void) | undefined;
+  let active = true;
+  let draw: Awaited<ReturnType<typeof setupCanSpinner>> | undefined;
   const render = () => draw?.(state.turn);
 
   if (cta) gsap.set(cta, { autoAlpha: 0, y: 20 });
@@ -81,20 +82,23 @@ function canSequence(): () => void {
     scrollTrigger: {
       trigger: section,
       start: 'top top',
-      end: '+=130%',
+      end: '+=150%',
       pin: true,
       scrub: 0.6,
       anticipatePin: 1,
     },
   });
-  tl.to(state, { turn: 1, duration: 85, ease: 'power1.inOut', onUpdate: render }, 0);
+  // Halbe Drehung, kurz bei der Zutatenliste bleiben, dann zurueck zum Logo
+  tl.to(state, { turn: 0.5, duration: 34, ease: 'power1.inOut', onUpdate: render }, 0);
+  tl.to(state, { turn: 1, duration: 34, ease: 'power1.inOut', onUpdate: render }, 51);
   if (intro) tl.to(intro, { autoAlpha: 0, y: -20, duration: 8 }, 78);
   if (cta) tl.to(cta, { autoAlpha: 1, y: 0, duration: 8 }, 84);
   tl.to({}, { duration: 8 }, 92);
 
-  // Etikette nachladen; ohne sie bleibt einfach das Foto stehen
+  // 3D-Modell nachladen; ohne es bleibt einfach das Foto stehen
   void setupCanSpinner(root)
     .then((fn) => {
+      if (!active) return fn.dispose();
       draw = fn;
       render();
     })
@@ -102,23 +106,9 @@ function canSequence(): () => void {
 
   return () => {
     section.classList.remove('is-animated');
-    draw?.(0);
+    active = false;
+    draw?.dispose();
   };
-}
-
-function teamFocus(): void {
-  const img = document.querySelector('[data-team-focus]');
-  if (!img) return;
-  gsap.fromTo(
-    img,
-    { filter: 'blur(14px) saturate(0.4)', scale: 1.15 },
-    {
-      filter: 'blur(0px) saturate(1)',
-      scale: 1,
-      ease: 'none',
-      scrollTrigger: { trigger: img, start: 'top 90%', end: 'center 55%', scrub: true },
-    },
-  );
 }
 
 function progressDots(): void {
@@ -154,7 +144,6 @@ mm.add('(prefers-reduced-motion: no-preference)', () => {
   const resetCan = canSequence(); // zuerst: Pinning verschiebt alle folgenden Trigger
   revealFromSides();
   photoZoom();
-  teamFocus();
   progressDots();
   return resetCan;
 });

@@ -10,7 +10,9 @@ import Gallery from '../components/home/Gallery.astro';
 import ProgressDots from '../components/home/ProgressDots.astro';
 import ProductCards from '../components/home/ProductCards.astro';
 import OrderForm from '../components/home/OrderForm.astro';
-import bratkartoffeln from '../assets/images/galerie-bratkartoffeln.jpg';
+import hackpfanne from '../assets/images/galerie-hackpfanne.jpg';
+import hoernli from '../assets/images/galerie-hoernli.jpg';
+import quesadilla from '../assets/images/galerie-quesadilla.jpg';
 import feuer from '../assets/images/galerie-feuer.jpg';
 import pasta from '../assets/images/galerie-pasta.jpg';
 import pfanne from '../assets/images/galerie-pfanne.jpg';
@@ -26,12 +28,14 @@ const argumentNav = [
   { id: 'vielseitig', label: 'Vielseitig' },
 ];
 
-/** Fotos der bisherigen Webseite, bis neue Gerichte fotografiert sind. */
+/** Fotos von 2025. */
 const dishes = [
+  { src: hoernli, alt: 'Teller Hörnli mit Hackfleischsauce, dahinter die FRITZ-Dose' },
+  { src: quesadilla, alt: 'Aufgeschnittene Quesadilla auf einem Holzbrett, dahinter die FRITZ-Dose' },
+  { src: hackpfanne, alt: 'Hackfleisch mit Gemüse in der Pfanne, dahinter die FRITZ-Dose' },
   { src: poulet, alt: 'Teller mit Poulet, Rüebli und Broccoli, daneben die FRITZ-Dose' },
   { src: pasta, alt: 'Teller Pasta mit Tomatensauce, daneben die FRITZ-Dose' },
   { src: pfanne, alt: 'Angebratenes Fleisch in der Pfanne auf einem Holztisch im Freien' },
-  { src: bratkartoffeln, alt: 'FRITZ wird über Bratkartoffeln in der Pfanne gestreut' },
   { src: spiess, alt: 'Spiessli und Ofengemüse auf dem Stubentisch' },
   { src: feuer, alt: 'FRITZ-Dose an der Feuerstelle im Wald' },
 ];
@@ -113,7 +117,7 @@ const productJsonLd = PRODUCTS.map((p) => ({
       mediaSide="right"
       tone="alt"
     >
-      <Gallery slot="media" photos={dishes} label="Gerichte mit FRITZ" placeholder="Platzhalter · Shooting" />
+      <Gallery slot="media" photos={dishes} label="Gerichte mit FRITZ" autoplay />
       <p>
         FRITZ ist als Pommes-Gewürz gestartet. Heute landet es auf Poulet, Kartoffeln, Raclette und Rührei. Ein Gewürz,
         das immer passt. Perfekt, wenn du gerade erst mit Kochen anfängst.

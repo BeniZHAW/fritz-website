@@ -5,7 +5,7 @@
 
 @font-face {
   font-family: 'Rushcaps';
-  src: url('../assets/fonts/Rushcaps-Regular.woff') format('woff');
+  src: url('../assets/fonts/Rushcaps-Regular.woff2') format('woff2');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -28,6 +28,11 @@
   --color-brown: #45362f;
   --color-kraft: #c49a6c;
   --color-paprika: #b8411f;
+  /* Gewuerz, gemessen auf den Produktionsfotos (Loeffel und Schuessel) */
+  --color-spice-dark: #8e480e;
+  --color-spice-mid: #ad6221;
+  --color-spice-base: #c3731a;
+  --color-spice-light: #eb9a33;
   --color-success: #7bd88f;
   --color-danger: #ff6b5b;
   --color-on-yellow: #0b0b0b;

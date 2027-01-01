@@ -1,0 +1,227 @@
+---
+/**
+ * Bestaetigung nach der Bestellung: Der Deckel faellt auf die Dose, Gewuerz staeubt auf, dann erscheint der Dank.
+ * Dose und Deckel bewegt CSS, den Staub zeichnet src/scripts/spice-dust.ts. Die Animation laeuft bei einem Klick auf die Dose nochmals.
+ * Mit "Bewegung reduzieren" steht sofort die geschlossene Dose mit Text da.
+ */
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import canImg from '../assets/images/dose-koerper.png';
+import openingImg from '../assets/images/dose-oeffnung.png';
+import lidImg from '../assets/images/dose-deckel.png';
+import beschriftenImg from '../assets/images/produktion-beschriften.jpg';
+import { withBase } from '../config/site';
+---
+
+<BaseLayout title="Merci" description="Danke für deine Bestellung bei FRITZ." isConfirmation>
+  <section class="success container">
+    <button type="button" class="can is-playing" data-can aria-label="Dose nochmals schliessen">
+      <Image src={canImg} alt="" width={400} loading="eager" />
+      <Image src={openingImg} alt="" width={400} loading="eager" class="can__opening" />
+      <Image src={lidImg} alt="" width={400} loading="eager" class="can__lid" />
+      <canvas class="can__dust" data-dust aria-hidden="true"></canvas>
+    </button>
+    <div class="success__text">
+      <h1 data-success-title>Merci!</h1>
+      <p class="lead" data-success-text>Die Bestätigung mit deinem TWINT-Link kommt per E-Mail.</p>
+      <Image
+        src={beschriftenImg}
+        alt="Ein FRITZ-Paket wird von Hand beschriftet"
+        widths={[480, 800, 1200]}
+        sizes="(max-width: 700px) 90vw, 576px"
+        class="success__photo"
+      />
+      <a href={withBase('/')} class="btn btn--ghost">Zur Startseite</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { readConfirmation } from '../scripts/order-confirmation';
+  import { setupSpiceDust } from '../scripts/spice-dust';
+
+  const order = readConfirmation();
+  if (order) {
+    document.querySelector('[data-success-title]')!.textContent = `Merci, ${order.firstName}!`;
+    document.querySelector('[data-success-text]')!.textContent =
+      `${order.lines} für ${order.total}. Die Bestätigung mit deinem TWINT-Link kommt an ${order.email}.`;
+  }
+
+  const can = document.querySelector<HTMLElement>('[data-can]');
+  const canvas = can?.querySelector<HTMLCanvasElement>('[data-dust]');
+  const lid = can?.querySelector<HTMLElement>('.can__lid');
+  if (can && canvas && lid) {
+    // Deckelrand im Foto (800 x 1160): Mitte 400/182, Radius 320
+    const scale = can.clientWidth / 800;
+    const burst = setupSpiceDust(canvas, {
+      x: canvas.clientWidth / 2,
+      y: 182 * scale - canvas.offsetTop,
+      rx: 320 * scale,
+      ry: 22 * scale,
+    });
+    const IMPACT = 700; // ms, siehe lid-drop
+    let timer = 0;
+    /** Staub im Moment des Aufpralls. Ohne laufende Animation ("Bewegung reduzieren") kein Staub. */
+    const dustOnImpact = () => {
+      clearTimeout(timer);
+      const drop = lid.getAnimations()[0];
+      const wait = IMPACT - Number(drop?.currentTime ?? Infinity);
+      if (wait > -150 && wait <= IMPACT) timer = window.setTimeout(burst, Math.max(0, wait));
+    };
+    dustOnImpact();
+
+    can.addEventListener('click', () => {
+      can.classList.remove('is-playing');
+      void can.offsetWidth; // erzwingt den Neustart der CSS-Animation
+      can.classList.add('is-playing');
+      dustOnImpact();
+    });
+  }
+</script>
+
+<style>
+  .success {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-5);
+    padding-block: calc(var(--header-h) + var(--space-8)) var(--space-8);
+    text-align: center;
+  }
+
+  .success__text {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+    width: 100%;
+    max-width: 576px;
+  }
+
+  .success h1 {
+    font-size: var(--text-2xl);
+    color: var(--color-yellow);
+    overflow-wrap: anywhere;
+  }
+
+  .success__text p {
+    overflow-wrap: anywhere;
+  }
+
+  .success :global(.success__photo) {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: 50% 70%;
+    border-radius: var(--radius-md);
+  }
+
+  .can {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    width: 168px;
+    aspect-ratio: 800 / 1160;
+  }
+
+  .can :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Nur offen sichtbar, solange der Deckel fehlt */
+  .can :global(.can__opening) {
+    opacity: 0;
+  }
+
+  /* Groesser als die Dose, damit die Wolke Platz hat. Seitlich nie breiter als das Handy. */
+  .can__dust {
+    position: absolute;
+    left: 50%;
+    top: -130px;
+    width: min(100vw, 620px);
+    height: 400px;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .can.is-playing {
+      transform-origin: 50% 100%;
+      animation:
+        can-in 350ms var(--ease-out) both,
+        can-squash 420ms 700ms ease-out;
+    }
+
+    .can.is-playing :global(.can__opening) {
+      animation: opening 700ms step-end;
+    }
+
+    .can.is-playing :global(.can__lid) {
+      animation: lid-drop 750ms 350ms both;
+    }
+
+    .success__text {
+      animation: text-in 500ms 1000ms var(--ease-out) both;
+    }
+  }
+
+  @keyframes can-in {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+
+  @keyframes opening {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* Aufprall nach 350 ms (47 %), danach ein kleiner Nachhuepfer */
+  @keyframes lid-drop {
+    0% {
+      opacity: 0;
+      transform: translateY(-120px) rotate(-14deg);
+      animation-timing-function: ease-in;
+    }
+    20% {
+      opacity: 1;
+    }
+    47% {
+      transform: none;
+      animation-timing-function: ease-out;
+    }
+    66% {
+      transform: translateY(-9px) rotate(1.5deg);
+      animation-timing-function: ease-in;
+    }
+    84%,
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes can-squash {
+    25% {
+      transform: scale(1.035, 0.955);
+    }
+    60% {
+      transform: scale(0.99, 1.015);
+    }
+  }
+
+  @keyframes text-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+</style>
